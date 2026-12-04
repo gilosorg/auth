@@ -1888,6 +1888,53 @@
         justify-content: flex-end;
     }
 
+    .console-form {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        flex: 1;
+    }
+
+    .form-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: auto;
+        padding-top: 14px;
+        border-top: 1px solid var(--border-subtle);
+    }
+
+    .form-actions-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-left: auto;
+    }
+
+    .form-dirty-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.76rem;
+        font-weight: 500;
+        color: var(--accent);
+    }
+
+    .form-dirty-pill.hidden {
+        display: none;
+    }
+
+    .form-dirty-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--accent);
+        flex-shrink: 0;
+    }
+
     /* Sessions & Clients Grids */
     .cards-grid {
         display: grid;
@@ -2913,6 +2960,10 @@
         }
         .modal-footer {
             padding: 14px 18px max(16px, env(safe-area-inset-bottom));
+        }
+        .form-actions-group {
+            width: 100%;
+            justify-content: flex-end;
         }
         .console-input,
         .console-textarea,
@@ -4290,27 +4341,32 @@
                                     </h3>
                                     <p class="card-desc">${escapeHtml(tr('personal_info_desc', 'Your display name across Gilos apps and services.'))}</p>
                                 </div>
-                                <div class="card-head-actions">
-                                    <button type="button" class="btn btn-ghost btn-sm hidden" id="names-discard-btn">${escapeHtml(tr('discard_changes', 'Discard'))}</button>
-                                    <button type="submit" form="names-form" class="btn btn-primary btn-sm" id="names-save-btn" disabled>${escapeHtml(tr('save', 'Save'))}</button>
-                                </div>
                             </div>
-                            <form id="names-form" class="form-grid" novalidate>
-                                <div class="field">
-                                    <label for="first-name">${escapeHtml(tr('first_name', 'First Name'))}</label>
-                                    <input type="text" id="first-name" name="first_name" class="console-input" value="${escapeHtml(user.first_name || '')}" maxlength="50" required>
+                            <form id="names-form" class="console-form" novalidate>
+                                <div class="form-grid">
+                                    <div class="field">
+                                        <label for="first-name">${escapeHtml(tr('first_name', 'First Name'))}</label>
+                                        <input type="text" id="first-name" name="first_name" class="console-input" value="${escapeHtml(user.first_name || '')}" maxlength="50" required>
+                                    </div>
+                                    <div class="field">
+                                        <label for="last-name">${escapeHtml(tr('last_name', 'Last Name'))}</label>
+                                        <input type="text" id="last-name" name="last_name" class="console-input" value="${escapeHtml(user.last_name || '')}" maxlength="50">
+                                    </div>
+                                    <div class="field">
+                                        <label for="middle-name">${escapeHtml(tr('middle_name', 'Middle Name'))}</label>
+                                        <input type="text" id="middle-name" name="middle_name" class="console-input" value="${escapeHtml(user.middle_name || '')}" maxlength="50">
+                                    </div>
+                                    <div class="field">
+                                        <label for="nickname">${escapeHtml(tr('nickname', 'Nickname'))}</label>
+                                        <input type="text" id="nickname" name="nickname" class="console-input" value="${escapeHtml(user.nickname || '')}" maxlength="50">
+                                    </div>
                                 </div>
-                                <div class="field">
-                                    <label for="last-name">${escapeHtml(tr('last_name', 'Last Name'))}</label>
-                                    <input type="text" id="last-name" name="last_name" class="console-input" value="${escapeHtml(user.last_name || '')}" maxlength="50">
-                                </div>
-                                <div class="field">
-                                    <label for="middle-name">${escapeHtml(tr('middle_name', 'Middle Name'))}</label>
-                                    <input type="text" id="middle-name" name="middle_name" class="console-input" value="${escapeHtml(user.middle_name || '')}" maxlength="50">
-                                </div>
-                                <div class="field">
-                                    <label for="nickname">${escapeHtml(tr('nickname', 'Nickname'))}</label>
-                                    <input type="text" id="nickname" name="nickname" class="console-input" value="${escapeHtml(user.nickname || '')}" maxlength="50">
+                                <div class="form-actions">
+                                    <span class="form-dirty-pill hidden" id="names-dirty-pill"><span class="form-dirty-dot" aria-hidden="true"></span><span>${escapeHtml(tr('unsaved_changes', 'Unsaved changes'))}</span></span>
+                                    <div class="form-actions-group">
+                                        <button type="button" class="btn btn-ghost hidden" id="names-discard-btn">${escapeHtml(tr('discard_changes', 'Discard'))}</button>
+                                        <button type="submit" class="btn btn-primary" id="names-save-btn" disabled>${escapeHtml(tr('save', 'Save'))}</button>
+                                    </div>
                                 </div>
                             </form>
                         </section>
@@ -4325,12 +4381,8 @@
                                     </h3>
                                     <p class="card-desc">${escapeHtml(tr('gilos_id_desc', 'Your unique username across all Gilos services.'))}</p>
                                 </div>
-                                <div class="card-head-actions">
-                                    <button type="button" class="btn btn-ghost btn-sm hidden" id="username-discard-btn">${escapeHtml(tr('discard_changes', 'Discard'))}</button>
-                                    <button type="submit" form="username-form" class="btn btn-primary btn-sm" id="username-update-btn" disabled>${escapeHtml(tr('update', 'Update'))}</button>
-                                </div>
                             </div>
-                            <form id="username-form" style="display:flex;flex-direction:column;gap:12px;">
+                            <form id="username-form" class="console-form">
                                 <div class="field">
                                     <div class="field-head-row">
                                         <label for="new-username">${escapeHtml(tr('username', 'Username'))}</label>
@@ -4352,6 +4404,13 @@
                                     <span style="flex-shrink:0;margin-top:1px;display:inline-flex;">${window.GilosUI.icon('info', { size: 15 })}</span>
                                     <span>${escapeHtml(tr('gilos_id_warning', 'Changing your username may affect external services linked to it.'))}</span>
                                 </div>
+                                <div class="form-actions">
+                                    <span class="form-dirty-pill hidden" id="username-dirty-pill"><span class="form-dirty-dot" aria-hidden="true"></span><span>${escapeHtml(tr('unsaved_changes', 'Unsaved changes'))}</span></span>
+                                    <div class="form-actions-group">
+                                        <button type="button" class="btn btn-ghost hidden" id="username-discard-btn">${escapeHtml(tr('discard_changes', 'Discard'))}</button>
+                                        <button type="submit" class="btn btn-primary" id="username-update-btn" disabled>${escapeHtml(tr('update', 'Update'))}</button>
+                                    </div>
+                                </div>
                             </form>
                         </section>
 
@@ -4365,13 +4424,9 @@
                                     </h3>
                                     <p class="card-desc">${escapeHtml(tr('contact_methods_desc', 'Recovery email and phone number for sign-in and account recovery.'))}</p>
                                 </div>
-                                <div class="card-head-actions">
-                                    <button type="button" class="btn btn-ghost btn-sm hidden" id="contact-discard-btn">${escapeHtml(tr('discard_changes', 'Discard'))}</button>
-                                    <button type="submit" form="contact-form" class="btn btn-primary btn-sm" id="contact-save-btn" disabled>${escapeHtml(tr('save', 'Save'))}</button>
-                                </div>
                             </div>
                             <div id="pending-contact-alert"></div>
-                            <form id="contact-form" style="display:flex;flex-direction:column;gap:14px;">
+                            <form id="contact-form" class="console-form" novalidate>
                                 <div class="field">
                                     <div class="field-head-row">
                                         <label for="email">${escapeHtml(tr('email', 'Email'))}</label>
@@ -4386,6 +4441,14 @@
                                         ${user.phone ? `<span class="badge ${user.phone_verified ? 'badge-verified' : 'badge-unverified'}">${escapeHtml(user.phone_verified ? tr('verified_badge', 'Verified') : tr('unverified_badge', 'Unverified'))}</span>` : `<span class="badge badge-neutral">${escapeHtml(tr('not_set', 'Not set'))}</span>`}
                                     </div>
                                     <input type="tel" id="phone" name="phone" class="console-input" value="${user.phone ? '+' + escapeHtml(String(user.phone)) : ''}" placeholder="90 123 45 67">
+                                    <span id="phone-status-msg" class="field-status-note"></span>
+                                </div>
+                                <div class="form-actions">
+                                    <span class="form-dirty-pill hidden" id="contact-dirty-pill"><span class="form-dirty-dot" aria-hidden="true"></span><span>${escapeHtml(tr('unsaved_changes', 'Unsaved changes'))}</span></span>
+                                    <div class="form-actions-group">
+                                        <button type="button" class="btn btn-ghost hidden" id="contact-discard-btn">${escapeHtml(tr('discard_changes', 'Discard'))}</button>
+                                        <button type="submit" class="btn btn-primary" id="contact-save-btn" disabled>${escapeHtml(tr('save', 'Save'))}</button>
+                                    </div>
                                 </div>
                             </form>
                         </section>
@@ -4480,31 +4543,36 @@
                                     </h3>
                                     <p class="card-desc">${escapeHtml(tr('password_section_desc', 'Choose a strong unique password. Updating it will sign out other browser sessions.'))}</p>
                                 </div>
-                                <div class="card-head-actions">
-                                    <button type="button" class="btn btn-ghost btn-sm hidden" id="password-discard-btn">${escapeHtml(tr('clear_input', 'Clear'))}</button>
-                                    <button type="submit" form="password-form" class="btn btn-primary btn-sm" id="password-save-btn" disabled>${escapeHtml(tr('update', 'Update'))}</button>
-                                </div>
                             </div>
-                            <form id="password-form" class="form-grid">
-                                <div class="field">
-                                    <label for="new-password">${escapeHtml(tr('new_password', 'New Password'))}</label>
-                                    <div class="gilos-input-group">
-                                        <input type="password" id="new-password" name="password" class="gilos-input-control" required minlength="8" maxlength="72" autocomplete="new-password" placeholder="${escapeHtml(tr('new_password', 'New Password'))}">
-                                        <button type="button" class="gilos-input-action pw-eye-btn" onclick="toggleHomePassword('new-password', this)" aria-label="${escapeHtml(tr('show_password', 'Show password'))}"></button>
+                            <form id="password-form" class="console-form">
+                                <div class="form-grid">
+                                    <div class="field">
+                                        <label for="new-password">${escapeHtml(tr('new_password', 'New Password'))}</label>
+                                        <div class="gilos-input-group">
+                                            <input type="password" id="new-password" name="password" class="gilos-input-control" required minlength="8" maxlength="72" autocomplete="new-password" placeholder="${escapeHtml(tr('new_password', 'New Password'))}">
+                                            <button type="button" class="gilos-input-action pw-eye-btn" onclick="toggleHomePassword('new-password', this)" aria-label="${escapeHtml(tr('show_password', 'Show password'))}"></button>
+                                        </div>
+                                        <div id="home-newpw-caps" class="caps-warning" hidden></div>
                                     </div>
-                                    <div id="home-newpw-caps" class="caps-warning" hidden></div>
-                                </div>
-                                <div class="field">
-                                    <label for="confirm-new-password">${escapeHtml(tr('confirm_new_password', 'Confirm New Password'))}</label>
-                                    <div class="gilos-input-group">
-                                        <input type="password" id="confirm-new-password" name="confirm_password" class="gilos-input-control" required minlength="8" maxlength="72" autocomplete="new-password" placeholder="${escapeHtml(tr('confirm_new_password', 'Confirm New Password'))}">
-                                        <button type="button" class="gilos-input-action pw-eye-btn" onclick="toggleHomePassword('confirm-new-password', this)" aria-label="${escapeHtml(tr('show_password', 'Show password'))}"></button>
+                                    <div class="field">
+                                        <label for="confirm-new-password">${escapeHtml(tr('confirm_new_password', 'Confirm New Password'))}</label>
+                                        <div class="gilos-input-group">
+                                            <input type="password" id="confirm-new-password" name="confirm_password" class="gilos-input-control" required minlength="8" maxlength="72" autocomplete="new-password" placeholder="${escapeHtml(tr('confirm_new_password', 'Confirm New Password'))}">
+                                            <button type="button" class="gilos-input-action pw-eye-btn" onclick="toggleHomePassword('confirm-new-password', this)" aria-label="${escapeHtml(tr('show_password', 'Show password'))}"></button>
+                                        </div>
+                                        <div id="home-confirmpw-caps" class="caps-warning" hidden></div>
+                                        <div id="home-pw-match" class="field-status-note"></div>
                                     </div>
-                                    <div id="home-confirmpw-caps" class="caps-warning" hidden></div>
-                                    <div id="home-pw-match" class="field-status-note"></div>
+                                    <div class="field field--full">
+                                        <div id="home-pw-strength"></div>
+                                    </div>
                                 </div>
-                                <div class="field field--full">
-                                    <div id="home-pw-strength"></div>
+                                <div class="form-actions">
+                                    <span class="form-dirty-pill hidden" id="password-dirty-pill"><span class="form-dirty-dot" aria-hidden="true"></span><span>${escapeHtml(tr('unsaved_changes', 'Unsaved changes'))}</span></span>
+                                    <div class="form-actions-group">
+                                        <button type="button" class="btn btn-ghost hidden" id="password-discard-btn">${escapeHtml(tr('clear_input', 'Clear'))}</button>
+                                        <button type="submit" class="btn btn-primary" id="password-save-btn" disabled>${escapeHtml(tr('update', 'Update'))}</button>
+                                    </div>
                                 </div>
                             </form>
                         </section>
@@ -4700,10 +4768,12 @@
                 const initialValues = Object.fromEntries(nameFields.map(id => [id, document.getElementById(id)?.value || '']));
                 const saveBtn = document.getElementById('names-save-btn');
                 const discardBtn = document.getElementById('names-discard-btn');
+                const dirtyPill = document.getElementById('names-dirty-pill');
                 const syncNamesDirty = () => {
                     const isDirty = nameFields.some(id => (document.getElementById(id)?.value || '') !== initialValues[id]);
                     if (saveBtn) saveBtn.disabled = !isDirty;
                     if (discardBtn) discardBtn.classList.toggle('hidden', !isDirty);
+                    if (dirtyPill) dirtyPill.classList.toggle('hidden', !isDirty);
                 };
                 nameFields.forEach(id => {
                     const inp = document.getElementById(id);
@@ -4806,15 +4876,20 @@
             const matchEl = document.getElementById('home-pw-match');
             const pwBtn = document.getElementById('password-save-btn');
             const pwDiscardBtn = document.getElementById('password-discard-btn');
+            const pwDirtyPill = document.getElementById('password-dirty-pill');
             function checkHomeMatch() {
                 if (!newPw || !confirmPw || !matchEl) return;
                 const p = newPw.value;
                 const cp = confirmPw.value;
+                const hasInput = Boolean(p || cp);
                 if (pwBtn) {
                     pwBtn.disabled = !(p.length >= 8 && p.length <= 72 && p === cp);
                 }
                 if (pwDiscardBtn) {
-                    pwDiscardBtn.classList.toggle('hidden', !(p || cp));
+                    pwDiscardBtn.classList.toggle('hidden', !hasInput);
+                }
+                if (pwDirtyPill) {
+                    pwDirtyPill.classList.toggle('hidden', !hasInput);
                 }
                 if (!cp) { matchEl.textContent = ''; matchEl.className = 'field-status-note'; return; }
                 if (p === cp) {
@@ -4913,6 +4988,8 @@
                     return normalizePhoneCompare(raw);
                 };
                 const emailMsgEl = document.getElementById('email-status-msg');
+                const phoneMsgEl = document.getElementById('phone-status-msg');
+                const contactDirtyPill = document.getElementById('contact-dirty-pill');
                 const isEmailValid = (val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
                 const syncEmailHint = (showErr) => {
                     if (!emailInput) return true;
@@ -4930,12 +5007,36 @@
                     }
                     return ok;
                 };
+                const syncPhoneHint = (showErr) => {
+                    if (!phoneInput) return true;
+                    const raw = phoneInput.value.trim();
+                    let ok = true;
+                    if (raw) {
+                        if (itiProfilePhone && window.intlTelInputUtils && typeof itiProfilePhone.isValidNumber === 'function') {
+                            ok = Boolean(itiProfilePhone.isValidNumber());
+                        } else {
+                            ok = /^\+\d{7,15}$/.test(getCurrentPhoneComparable());
+                        }
+                    }
+                    phoneInput.classList.toggle('is-invalid', Boolean(showErr && !ok));
+                    if (phoneMsgEl) {
+                        if (showErr && !ok) {
+                            phoneMsgEl.textContent = tr('enter_valid_phone', 'Please enter a valid phone number.');
+                            phoneMsgEl.className = 'field-status-note is-err';
+                        } else {
+                            phoneMsgEl.textContent = '';
+                            phoneMsgEl.className = 'field-status-note';
+                        }
+                    }
+                    return ok;
+                };
                 const syncContactDirty = () => {
                     const emailChanged = (emailInput ? emailInput.value.trim() : '') !== initialEmail;
                     const phoneChanged = getCurrentPhoneComparable() !== normalizePhoneCompare(initialPhone);
                     const isDirty = emailChanged || phoneChanged;
                     if (contactSaveBtn) contactSaveBtn.disabled = !isDirty;
                     if (contactDiscardBtn) contactDiscardBtn.classList.toggle('hidden', !isDirty);
+                    if (contactDirtyPill) contactDirtyPill.classList.toggle('hidden', !isDirty);
                 };
                 if (emailInput) {
                     emailInput.addEventListener('input', () => {
@@ -4945,13 +5046,21 @@
                     emailInput.addEventListener('blur', () => syncEmailHint(true));
                 }
                 if (phoneInput) {
-                    phoneInput.addEventListener('input', syncContactDirty);
-                    phoneInput.addEventListener('countrychange', syncContactDirty);
+                    phoneInput.addEventListener('input', () => {
+                        syncPhoneHint(false);
+                        syncContactDirty();
+                    });
+                    phoneInput.addEventListener('blur', () => syncPhoneHint(true));
+                    phoneInput.addEventListener('countrychange', () => {
+                        syncPhoneHint(false);
+                        syncContactDirty();
+                    });
                 }
                 if (contactDiscardBtn) {
                     contactDiscardBtn.addEventListener('click', () => {
                         if (emailInput) emailInput.value = initialEmail;
                         syncEmailHint(false);
+                        syncPhoneHint(false);
                         if (phoneInput) {
                             if (itiProfilePhone && typeof itiProfilePhone.setNumber === 'function') {
                                 if (initialPhone) itiProfilePhone.setNumber(initialPhone);
@@ -4980,18 +5089,15 @@
                     if (itiProfilePhone) {
                         const raw = phoneEl.value.trim();
                         if (raw) {
-                            if (window.intlTelInputUtils) {
-                                if (!itiProfilePhone.isValidNumber()) {
-                                    window.GilosUI.toast(tr('enter_valid_phone', 'Please enter a valid phone number.'), 'warning');
-                                    return;
-                                }
+                            if (!syncPhoneHint(true)) {
+                                window.GilosUI.toast(tr('enter_valid_phone', 'Please enter a valid phone number.'), 'warning');
+                                if (phoneEl) phoneEl.focus();
+                                return;
+                            }
+                            if (window.intlTelInputUtils && typeof itiProfilePhone.getNumber === 'function') {
                                 phoneVal = itiProfilePhone.getNumber();
                             } else {
                                 phoneVal = getCurrentPhoneComparable();
-                                if (!/^\+\d{7,15}$/.test(phoneVal)) {
-                                    window.GilosUI.toast(tr('enter_valid_phone', 'Please enter a valid phone number.'), 'warning');
-                                    return;
-                                }
                             }
                         }
                     } else {
@@ -5041,6 +5147,7 @@
                             }
                             closePasswordModal(true);
                             if (contactDiscardBtn) contactDiscardBtn.classList.add('hidden');
+                            if (contactDirtyPill) contactDirtyPill.classList.add('hidden');
                             if (data.verification_needed && data.verification_needed.length > 0) {
                                 if (removingEmail || removingPhone) {
                                     await loadAccount(true);
@@ -5131,6 +5238,7 @@
             const msgEl = document.getElementById('username-status-msg');
             const saveBtn = document.getElementById('username-update-btn');
             const discardBtn = document.getElementById('username-discard-btn');
+            const dirtyPill = document.getElementById('username-dirty-pill');
             const remaining = Math.max(0, 3 - (currentUser.username_changes_count || 0));
 
             clearTimeout(usernameTimer);
@@ -5138,11 +5246,12 @@
                 if (indicator) indicator.innerHTML = '';
                 if (saveBtn) saveBtn.disabled = true;
                 if (discardBtn) discardBtn.classList.add('hidden');
+                if (dirtyPill) dirtyPill.classList.add('hidden');
                 return;
             }
-            if (discardBtn) {
-                discardBtn.classList.toggle('hidden', val === (currentUser.username || ''));
-            }
+            const isChanged = val !== (currentUser.username || '');
+            if (discardBtn) discardBtn.classList.toggle('hidden', !isChanged);
+            if (dirtyPill) dirtyPill.classList.toggle('hidden', !isChanged);
             if (!val || val === currentUser.username) {
                 if (indicator) indicator.innerHTML = '';
                 if (msgEl) { msgEl.textContent = tr('username_requirements', 'Use 5-30 lowercase letters & numbers.'); msgEl.className = 'field-status-note'; }

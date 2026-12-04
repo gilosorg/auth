@@ -372,9 +372,23 @@ func TestRenderedHTMLHeadStructureAndOAuthAvatar(t *testing.T) {
 		"qrImg.onerror",
 		`id="delete-username-group"`,
 		`id="delete-id-group"`,
+		`class="form-actions"`,
+		`id="names-dirty-pill"`,
+		`id="phone-status-msg"`,
+		"syncPhoneHint",
 	} {
 		if !strings.Contains(homePolishOut, needle) {
 			t.Errorf("rendered home.html missing expected UX enhancement hook %q", needle)
+		}
+	}
+	for _, unexpected := range []string{
+		`type="submit" form="names-form"`,
+		`type="submit" form="username-form"`,
+		`type="submit" form="contact-form"`,
+		`type="submit" form="password-form"`,
+	} {
+		if strings.Contains(homePolishOut, unexpected) {
+			t.Errorf("rendered home.html must place form submit buttons in bottom form footer instead of card header (%q)", unexpected)
 		}
 	}
 
