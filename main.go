@@ -133,6 +133,8 @@ func main() {
 	mux.HandleFunc("GET /profile", middleware.RequireCookieToken(handler.ProfileHandler))
 	mux.HandleFunc("POST /profile/names", middleware.RequireCookieToken(handler.NamesUpdateHandler))
 	mux.HandleFunc("POST /profile/icon", middleware.RequireCookieToken(handler.IconUpdateHandler))
+	mux.HandleFunc("DELETE /profile/icon", middleware.RequireCookieToken(handler.IconDeleteHandler))
+	mux.HandleFunc("POST /profile/icon/delete", middleware.RequireCookieToken(handler.IconDeleteHandler))
 	mux.HandleFunc("GET /profile/username/check", middleware.RequireCookieToken(handler.UsernameCheckHandler))
 	mux.HandleFunc("POST /profile/username/update", middleware.RequireCookieToken(handler.UsernameUpdateHandler))
 	mux.HandleFunc("POST /profile/password", middleware.RequireCookieToken(handler.PasswordUpdateHandler))

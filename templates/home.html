@@ -400,6 +400,22 @@
         background: var(--red-50);
     }
 
+    .dropdown-divider {
+        height: 1px;
+        background: var(--border-subtle);
+        margin: 4px 6px;
+    }
+
+    .gilos-toast-region {
+        top: 64px;
+    }
+
+    @media (max-width: 560px) {
+        .gilos-toast-region {
+            top: 62px;
+        }
+    }
+
     /* Windows 11 Settings Two-Column Shell */
     .console-main {
         flex: 1;
@@ -537,6 +553,60 @@
 
     .rail-nav .tab-btn.active::before {
         background: var(--accent);
+    }
+
+    .rail-nav-badge {
+        margin-left: auto;
+        padding: 1px 7px;
+        border-radius: var(--radius-pill);
+        background: var(--surface-subtle);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-muted);
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.4;
+    }
+
+    .rail-nav .tab-btn.active .rail-nav-badge {
+        background: var(--card-bg);
+        color: var(--text);
+    }
+
+    .rail-nav-dot {
+        margin-left: auto;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--amber-500);
+        flex-shrink: 0;
+    }
+
+    .rail-signout-btn {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        width: 100%;
+        padding: 9px 12px 9px 15px;
+        border: none;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--red-600);
+        font-family: inherit;
+        font-size: 0.875rem;
+        font-weight: 500;
+        text-align: left;
+        cursor: pointer;
+        transition: background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .rail-signout-btn:hover {
+        background: var(--red-50);
+    }
+
+    .rail-signout-btn:active {
+        transform: translateY(1px);
     }
 
     .rail-divider {
@@ -791,6 +861,35 @@
         overflow: hidden;
         border: 1px solid var(--card-border);
         box-shadow: none;
+        cursor: pointer;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .avatar-circle:hover {
+        border-color: var(--border-strong);
+    }
+
+    .avatar-menu {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        min-width: 176px;
+        padding: 4px;
+        background: var(--glass-surface-strong);
+        backdrop-filter: var(--glass-backdrop);
+        -webkit-backdrop-filter: var(--glass-backdrop);
+        border: 1px solid var(--card-border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--popover-shadow);
+        display: none;
+        flex-direction: column;
+        gap: 2px;
+        z-index: 50;
+    }
+
+    .avatar-menu.show {
+        display: flex;
+        animation: gilosPopoverIn 0.15s var(--ease-out);
     }
 
     .avatar-circle img {
@@ -905,6 +1004,32 @@
         align-items: center;
         gap: 8px;
         flex-wrap: wrap;
+    }
+
+    .hero-badge-btn {
+        cursor: pointer;
+        font-family: inherit;
+        transition: filter 0.14s ease, transform 0.08s ease;
+    }
+
+    .hero-badge-btn:hover {
+        filter: brightness(0.96);
+    }
+
+    :root[data-theme="dark"] .hero-badge-btn:hover {
+        filter: brightness(1.12);
+    }
+
+    .hero-badge-btn:active {
+        transform: translateY(1px);
+    }
+
+    .hero-member-since {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.78rem;
+        color: var(--text-muted);
     }
 
     /* Windows 11 SettingsCards Grid */
@@ -1388,6 +1513,13 @@
         font-size: 0.8rem;
         color: var(--text-muted);
         line-height: 1.4;
+    }
+
+    .mfa-row-contact {
+        display: inline-block;
+        font-weight: 500;
+        color: var(--text-secondary);
+        font-variant-numeric: tabular-nums;
     }
 
     /* Recent Activity Timeline */
@@ -2377,6 +2509,27 @@
         color: var(--text);
     }
 
+    .totp-actions-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .uri-toggle-btn {
+        align-self: flex-start;
+        margin-top: 2px;
+        padding: 2px 6px;
+        font-size: 0.75rem;
+    }
+
+    .uri-input.is-invalid {
+        border-color: var(--red-500);
+        border-bottom-color: var(--red-500);
+        box-shadow: inset 0 -1px 0 0 var(--red-500);
+    }
+
     .otp-container {
         display: grid;
         grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -2474,6 +2627,19 @@
         overflow: hidden;
     }
 
+    .crop-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-top: 4px;
+    }
+
+    .crop-toolbar .btn {
+        min-width: 34px;
+    }
+
     .cropper-view-box {
         outline-color: var(--accent);
         border-radius: 50%;
@@ -2547,6 +2713,29 @@
         gap: 8px;
         font-size: 0.85rem;
         font-weight: 600;
+    }
+
+    .pending-verify-block.is-verified {
+        border-color: color-mix(in srgb, var(--green-500) 35%, var(--border-default));
+        background: color-mix(in srgb, var(--green-50) 45%, var(--surface-subtle));
+    }
+
+    .pending-alert-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .modal-footer--split {
+        justify-content: space-between;
+    }
+
+    .modal-footer-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-left: auto;
     }
 
     @media (max-width: 640px) {
@@ -2650,10 +2839,19 @@
                         {{ icon "person" "fluent-icon--sm" }}
                         <span>{{ index .T "account" }}</span>
                     </button>
+                    <button type="button" class="dropdown-item" role="menuitem" onclick="setActiveTab('sessions'); closeDropdown();">
+                        {{ icon "phone-laptop" "fluent-icon--sm" }}
+                        <span>{{ index .T "sessions" }}</span>
+                    </button>
+                    <button type="button" class="dropdown-item" role="menuitem" onclick="setActiveTab('clients'); closeDropdown();">
+                        {{ icon "code" "fluent-icon--sm" }}
+                        <span>{{ index .T "clients" }}</span>
+                    </button>
                     <a href="/docs" class="dropdown-item" role="menuitem">
                         {{ icon "book-open" "fluent-icon--sm" }}
                         <span>{{ index .T "docs" }}</span>
                     </a>
+                    <div class="dropdown-divider" role="separator"></div>
                     <button type="button" class="dropdown-item dropdown-item--danger" role="menuitem" onclick="logout()">
                         {{ icon "sign-out" "fluent-icon--sm" }}
                         <span>{{ index .T "logout" }}</span>
@@ -2690,18 +2888,21 @@
                         <div class="rail-profile-handle" id="rail-username">{{ if .User }}{{ .User.Username }}{{ end }}</div>
                     </div>
                 </div>
-                <nav class="rail-nav" role="tablist" aria-label="Account sections">
+                <nav class="rail-nav" role="tablist" aria-orientation="vertical" aria-label="Account sections">
                     <button type="button" role="tab" aria-selected="true" tabindex="0" class="tab-btn active" id="tab-btn-account" data-tab="account" onclick="setActiveTab('account')">
                         {{ icon "person" }}
                         <span>{{ index .T "account" }}</span>
+                        <span class="rail-nav-dot hidden" id="rail-checkup-dot" aria-hidden="true"></span>
                     </button>
                     <button type="button" role="tab" aria-selected="false" tabindex="-1" class="tab-btn" id="tab-btn-sessions" data-tab="sessions" onclick="setActiveTab('sessions')">
                         {{ icon "phone-laptop" }}
                         <span>{{ index .T "sessions" }}</span>
+                        <span class="rail-nav-badge hidden" id="rail-badge-sessions"></span>
                     </button>
                     <button type="button" role="tab" aria-selected="false" tabindex="-1" class="tab-btn" id="tab-btn-clients" data-tab="clients" onclick="setActiveTab('clients')">
                         {{ icon "code" }}
                         <span>{{ index .T "clients" }}</span>
+                        <span class="rail-nav-badge hidden" id="rail-badge-clients"></span>
                     </button>
                 </nav>
                 <div class="rail-divider" aria-hidden="true"></div>
@@ -2709,6 +2910,10 @@
                     {{ icon "book-open" }}
                     <span>{{ index .T "docs" }}</span>
                 </a>
+                <button type="button" class="rail-signout-btn" onclick="logout()">
+                    {{ icon "sign-out" }}
+                    <span>{{ index .T "logout" }}</span>
+                </button>
             </aside>
             <div class="settings-content">
                 <div class="settings-page-header" id="settings-page-header">
@@ -2737,9 +2942,10 @@
                     {{ icon "dismiss" "fluent-icon--md" }}
                 </button>
             </div>
-            <form id="client-form">
+            <form id="client-form" novalidate>
                 <input type="hidden" id="client-id" name="id">
                 <div class="modal-body">
+                    <div id="client-modal-error" class="modal-error" role="alert"></div>
                     <div class="field">
                         <label>{{ index .T "client_icon" }}</label>
                         <div class="client-logo-picker">
@@ -2756,7 +2962,7 @@
                     </div>
                     <div class="field">
                         <label for="name">{{ index .T "client_name" }}</label>
-                        <input type="text" id="name" name="name" class="console-input" required placeholder="My App" oninput="updateClientLogoPreview()">
+                        <input type="text" id="name" name="name" class="console-input" maxlength="100" required placeholder="My App" oninput="updateClientLogoPreview(); clearClientModalError();">
                     </div>
                     <div class="field">
                         <label for="type">{{ index .T "client_type" }}</label>
@@ -2769,7 +2975,8 @@
                     <div class="field">
                         <label>{{ index .T "redirect_uris" }}</label>
                         <div id="uri-rows-container" style="display:flex;flex-direction:column;gap:8px;"></div>
-                        <button type="button" class="btn btn-secondary btn-sm" style="align-self:flex-start;" onclick="addURIRow('')">+ {{ index .T "add_redirect_uri" }}</button>
+                        <span id="uri-validation-hint" class="field-status-note hidden"></span>
+                        <button type="button" class="btn btn-secondary btn-sm" style="align-self:flex-start;" onclick="addURIRow('', true)">+ {{ index .T "add_redirect_uri" }}</button>
                     </div>
                     <div class="field">
                         <div class="field-head-row">
@@ -2819,10 +3026,16 @@
                     <img id="totp-qr" alt="QR Code">
                 </div>
                 <div class="field">
-                    <label>{{ index .T "manual_secret_entry" }}</label>
-                    <div class="totp-secret-box" tabindex="0" role="button" onclick="copyTotpSecret()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();copyTotpSecret();}" title="{{ index .T "totp_secret_copy_hint" }}">
+                    <div class="totp-actions-row">
+                        <label>{{ index .T "manual_secret_entry" }}</label>
+                        <a href="#" id="totp-open-app-link" class="btn btn-ghost btn-sm hidden" rel="noopener noreferrer">
+                            {{ icon "open" "fluent-icon--sm" }}
+                            <span>{{ index .T "open_in_authenticator" }}</span>
+                        </a>
+                    </div>
+                    <div class="totp-secret-box" id="totp-secret-box" tabindex="0" role="button" onclick="copyTotpSecret()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();copyTotpSecret();}" title="{{ index .T "totp_secret_copy_hint" }}">
                         <span class="totp-secret-code" id="totp-secret"></span>
-                        <span class="badge badge-neutral">{{ index .T "copy" }}</span>
+                        <span class="badge badge-neutral" id="totp-secret-copy-badge">{{ index .T "copy" }}</span>
                     </div>
                 </div>
                 <div class="field">
@@ -2836,7 +3049,11 @@
                         <input type="text" class="otp-input" maxlength="1" pattern="[0-9]*" inputmode="numeric" aria-label="Digit 6">
                     </div>
                 </div>
-                <div id="totp-error" class="modal-error"></div>
+                <div id="totp-error" class="modal-error" role="alert"></div>
+                <button type="button" class="btn btn-secondary btn-sm hidden" id="totp-refresh-btn" style="align-self:flex-start;" onclick="refreshTOTPSetup()">
+                    {{ icon "arrow-sync" "fluent-icon--sm" }}
+                    <span>{{ index .T "generate_new_qr" }}</span>
+                </button>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" onclick="closeTOTPModal()">{{ index .T "cancel" }}</button>
@@ -2866,7 +3083,7 @@
                     </div>
                     <div id="current-pw-caps" class="caps-warning" hidden></div>
                 </div>
-                <div id="password-modal-error" class="modal-error"></div>
+                <div id="password-modal-error" class="modal-error" role="alert"></div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" onclick="closePasswordModal(false)">{{ index .T "cancel" }}</button>
@@ -2902,9 +3119,12 @@
                     <pre class="env-snippet-pre" id="revealed-env-snippet"></pre>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" onclick="copyRevealedSecret()" id="copy-secret-btn">{{ index .T "copy" }}</button>
-                <button type="button" class="btn btn-primary" onclick="closeSecretRevealModal()">{{ index .T "secret_saved_confirm" }}</button>
+            <div class="modal-footer modal-footer--split">
+                <button type="button" class="btn btn-ghost btn-sm" onclick="copyRevealedClientID()" id="copy-secret-client-id-btn">{{ index .T "copy_client_id" }}</button>
+                <div class="modal-footer-group">
+                    <button type="button" class="btn btn-secondary" onclick="copyRevealedSecret()" id="copy-secret-btn">{{ index .T "copy" }}</button>
+                    <button type="button" class="btn btn-primary" onclick="closeSecretRevealModal()">{{ index .T "secret_saved_confirm" }}</button>
+                </div>
             </div>
         </div>
     </div>
@@ -2914,7 +3134,7 @@
         <div class="modal-dialog">
             <div class="modal-header">
                 <h2 id="contact-verify-title">{{ index .T "verify_contact_changes" }}</h2>
-                <button type="button" class="modal-close-btn" onclick="cancelContactVerify()" aria-label="{{ index .T "close" }}">
+                <button type="button" class="modal-close-btn" onclick="closeContactVerifyModal()" aria-label="{{ index .T "close" }}">
                     {{ icon "dismiss" "fluent-icon--md" }}
                 </button>
             </div>
@@ -2922,9 +3142,12 @@
                 <p class="card-desc">{{ index .T "verify_contact_desc" }}</p>
                 <div id="contact-verify-body" style="display:flex;flex-direction:column;gap:14px;"></div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" onclick="cancelContactVerify()">{{ index .T "cancel" }}</button>
-                <button type="button" class="btn btn-primary" onclick="verifyContactOTPs()" id="contact-verify-submit-btn">{{ index .T "verify" }}</button>
+            <div class="modal-footer modal-footer--split">
+                <button type="button" class="btn btn-danger-outline btn-sm" onclick="cancelContactVerify()" id="contact-verify-cancel-btn">{{ index .T "cancel_verification" }}</button>
+                <div class="modal-footer-group">
+                    <button type="button" class="btn btn-secondary" onclick="closeContactVerifyModal()">{{ index .T "close" }}</button>
+                    <button type="button" class="btn btn-primary" onclick="verifyContactOTPs()" id="contact-verify-submit-btn">{{ index .T "verify" }}</button>
+                </div>
             </div>
         </div>
     </div>
@@ -2942,7 +3165,13 @@
                 <div class="crop-stage">
                     <img id="crop-image" src="" alt="" style="max-width:100%;display:block;">
                 </div>
-                <p class="field-status-note" id="crop-requirements" style="margin-top:8px;">{{ index .T "photo_requirements" }}</p>
+                <div class="crop-toolbar" role="toolbar" aria-label="{{ index .T "crop_photo" }}">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="cropZoom(-0.15)" title="{{ index .T "zoom_out" }}" aria-label="{{ index .T "zoom_out" }}">&minus;</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="cropZoom(0.15)" title="{{ index .T "zoom_in" }}" aria-label="{{ index .T "zoom_in" }}">{{ icon "add" "fluent-icon--sm" }}</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="cropRotate(90)" title="{{ index .T "rotate_right" }}" aria-label="{{ index .T "rotate_right" }}">90&deg;</button>
+                    <button type="button" class="btn btn-ghost btn-sm" onclick="cropReset()" title="{{ index .T "reset_crop" }}">{{ icon "arrow-sync" "fluent-icon--sm" }}<span>{{ index .T "reset_crop" }}</span></button>
+                </div>
+                <p class="field-status-note" id="crop-requirements" style="margin-top:4px;text-align:center;">{{ index .T "photo_requirements" }}</p>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" onclick="closeCropModal()">{{ index .T "cancel" }}</button>
@@ -2975,7 +3204,7 @@
                         <label class="reason-option"><input type="radio" name="deletion_reason" value="dissatisfied" onchange="onDeletionReasonChange(this.value)"><span>{{ index .T "deletion_reason_dissatisfied" }}</span></label>
                         <label class="reason-option"><input type="radio" name="deletion_reason" value="other" onchange="onDeletionReasonChange(this.value)"><span>{{ index .T "deletion_reason_other" }}</span></label>
                     </div>
-                    <textarea id="deletion-custom-reason" class="console-textarea hidden" rows="2" placeholder="{{ index .T "deletion_reason_placeholder" }}"></textarea>
+                    <textarea id="deletion-custom-reason" class="console-textarea hidden" rows="2" maxlength="500" oninput="validateDeleteInputs()" placeholder="{{ index .T "deletion_reason_placeholder" }}"></textarea>
                 </div>
                 <p class="card-desc" id="delete-confirm-desc"></p>
                 <div class="form-grid">
@@ -3035,6 +3264,8 @@
 
         const ITEMS_PER_PAGE = 12;
         let currentTab = 'account';
+        let hasLoadedAccount = false;
+        let checkupCollapsed = false;
         let sessionsPage = 1;
         let allSessions = [];
         let hasMoreSessions = true;
@@ -3044,6 +3275,7 @@
         let allClients = [];
         let clientsFilter = 'all';
         let clientsQuery = '';
+        let expandedClientURIs = {};
         let activityPage = 1;
         let allActivity = [];
         let hasMoreActivity = true;
@@ -3056,6 +3288,7 @@
         let usernameTimer = null;
         let pendingPasswordCallback = null;
         let pendingPasswordCancelCallback = null;
+        let provisionalTotpUrl = '';
 
         let pendingVerifications = [];
         let maskedContacts = {};
@@ -3110,6 +3343,7 @@
 
         function toggleDropdown(event) {
             if (event) event.stopPropagation();
+            if (typeof closeAvatarMenu === 'function') closeAvatarMenu();
             const dd = document.getElementById('account-dropdown');
             const btn = document.getElementById('appbar-user-btn');
             const show = !dd.classList.contains('show');
@@ -3158,6 +3392,10 @@
             const btn = document.getElementById('appbar-user-btn');
             if (dd && btn && !dd.contains(e.target) && !btn.contains(e.target)) {
                 closeDropdown();
+            }
+            const avatarUploader = document.querySelector('.avatar-uploader');
+            if (avatarUploader && !avatarUploader.contains(e.target)) {
+                closeAvatarMenu();
             }
         });
 
@@ -3233,10 +3471,74 @@
             });
         }
 
+        let hasPrefetchedCounts = false;
+        function updateRailBadge(id, count) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const num = Number(count) || 0;
+            if (num > 0) {
+                el.textContent = String(num);
+                el.classList.remove('hidden');
+            } else {
+                el.textContent = '';
+                el.classList.add('hidden');
+            }
+        }
+
+        async function prefetchRailCounts() {
+            if (hasPrefetchedCounts) return;
+            hasPrefetchedCounts = true;
+            try {
+                const [sessResp, cliResp] = await Promise.all([
+                    fetch('/sessions?page=1&limit=1'),
+                    fetch('/clients')
+                ]);
+                if (sessResp.ok) {
+                    const sData = await parseJSONSafe(sessResp, '');
+                    const sTotal = Number(sData?.pagination?.total || (sData?.data ? sData.data.length : 0) || 0);
+                    if (sTotal > 0 || sessionsTotal === 0) {
+                        sessionsTotal = Math.max(sessionsTotal, sTotal);
+                        updateRailBadge('rail-badge-sessions', sessionsTotal);
+                    }
+                }
+                if (cliResp.ok) {
+                    const cData = await parseJSONSafe(cliResp, '');
+                    const rawList = Array.isArray(cData) ? cData : (Array.isArray(cData && cData.data) ? cData.data : []);
+                    if (allClients.length === 0 && rawList.length > 0) {
+                        allClients = rawList.map(normalizeClient).filter(Boolean);
+                    }
+                    updateRailBadge('rail-badge-clients', rawList.length);
+                }
+            } catch (_) {}
+        }
+
+        function hasDirtyAccountForms() {
+            const namesDirty = Boolean(document.getElementById('names-discard-btn') && !document.getElementById('names-discard-btn').classList.contains('hidden'));
+            const contactDirty = Boolean(document.getElementById('contact-discard-btn') && !document.getElementById('contact-discard-btn').classList.contains('hidden'));
+            const usernameBtn = document.getElementById('username-update-btn');
+            const usernameDirty = Boolean(usernameBtn && !usernameBtn.disabled);
+            const newPwEl = document.getElementById('new-password');
+            const confirmPwEl = document.getElementById('confirm-new-password');
+            const passwordDirty = Boolean((newPwEl && newPwEl.value) || (confirmPwEl && confirmPwEl.value));
+            return namesDirty || contactDirty || usernameDirty || passwordDirty;
+        }
+
         function loadContent() {
-            if (currentTab === 'account') loadAccount();
-            else if (currentTab === 'sessions') loadSessions(1);
-            else if (currentTab === 'clients') loadClients();
+            if (currentTab === 'account') {
+                if (hasLoadedAccount && document.getElementById('account-content')?.children.length > 0) {
+                    if (!hasDirtyAccountForms()) {
+                        checkPendingVerifications(false);
+                        loadDeletionStatus();
+                        loadActivity(1);
+                    }
+                    return;
+                }
+                loadAccount(true);
+            } else if (currentTab === 'sessions') {
+                loadSessions(1);
+            } else if (currentTab === 'clients') {
+                loadClients();
+            }
         }
 
         function initOAuthTargetBanner() {
@@ -3267,8 +3569,7 @@
 
         async function logout() {
             try {
-                const params = new URLSearchParams({ session_id: String(currentSessionID) });
-                const response = await fetch('/sessions/terminate', { method: 'POST', body: params });
+                const response = await fetch('/auth/logout', { method: 'POST' });
                 const data = await parseJSONSafe(response, tr('failed_logout', 'Failed to sign out'));
                 if (!data.success) throw new Error(data.error || tr('failed_logout', 'Failed to sign out'));
                 allowProgrammaticUnload = true;
@@ -3279,11 +3580,21 @@
         }
 
         // Password Confirmation Modal Flow
+        function resetPasswordModalControls() {
+            const inp = document.getElementById('current-password-input');
+            const confirmBtn = document.getElementById('password-confirm-btn');
+            if (inp) inp.disabled = false;
+            if (confirmBtn && window.GilosUI) {
+                window.GilosUI.setButtonLoading(confirmBtn, false);
+            }
+        }
+
         function requirePassword(callback, onCancel = null) {
             pendingPasswordCallback = callback;
             pendingPasswordCancelCallback = onCancel;
             const inp = document.getElementById('current-password-input');
             const errEl = document.getElementById('password-modal-error');
+            resetPasswordModalControls();
             if (inp) inp.value = '';
             if (errEl) { errEl.textContent = ''; errEl.classList.remove('is-visible'); }
             showModal('password-modal');
@@ -3291,12 +3602,14 @@
         }
 
         function closePasswordModal(confirmed = false) {
+            resetPasswordModalControls();
             hideModal('password-modal');
-            if (!confirmed && typeof pendingPasswordCancelCallback === 'function') {
-                pendingPasswordCancelCallback();
-            }
+            const onCancel = !confirmed ? pendingPasswordCancelCallback : null;
             pendingPasswordCallback = null;
             pendingPasswordCancelCallback = null;
+            if (typeof onCancel === 'function') {
+                onCancel();
+            }
         }
 
         function showPasswordError(msg) {
@@ -3306,35 +3619,65 @@
             errEl.classList.add('is-visible');
         }
 
-        function confirmPasswordModal() {
+        async function confirmPasswordModal() {
             const cb = pendingPasswordCallback;
             if (typeof cb !== 'function') return;
-            const pw = document.getElementById('current-password-input').value;
+            const inp = document.getElementById('current-password-input');
+            const confirmBtn = document.getElementById('password-confirm-btn');
+            const pw = inp ? inp.value : '';
             if (!pw) {
                 showPasswordError(tr('password_required', 'Please enter your password'));
+                if (inp) inp.focus();
                 return;
             }
-            pendingPasswordCallback = null;
-            pendingPasswordCancelCallback = null;
-            hideModal('password-modal');
-            cb(pw);
+            if (inp) inp.disabled = true;
+            if (confirmBtn && window.GilosUI) {
+                window.GilosUI.setButtonLoading(confirmBtn, true, tr('loading', 'Loading...'));
+            }
+            try {
+                await Promise.resolve(cb(pw));
+            } catch (_) {
+                closePasswordModal(true);
+            }
         }
 
         function handlePasswordError(data, retryFn, onCancel = null) {
             if (!data || !data.error) return false;
+            const modalEl = document.getElementById('password-modal');
+            const isOpen = Boolean(modalEl && modalEl.classList.contains('is-open'));
             if (data.error === 'password_required') {
-                requirePassword(retryFn, onCancel);
+                if (isOpen) {
+                    pendingPasswordCallback = retryFn;
+                    pendingPasswordCancelCallback = onCancel;
+                    resetPasswordModalControls();
+                    showPasswordError(tr('password_required', 'Please enter your password'));
+                    const inp = document.getElementById('current-password-input');
+                    if (inp) inp.focus();
+                } else {
+                    requirePassword(retryFn, onCancel);
+                }
                 return true;
             }
             if (data.error === 'incorrect_password') {
                 const rem = data.attempts_remaining;
-                requirePassword(retryFn, onCancel);
-                setTimeout(() => {
-                    showPasswordError(rem !== undefined ? `${tr('incorrect_password', 'Incorrect password')} (${rem} ${tr('attempts_remaining', 'attempts remaining')})` : tr('incorrect_password', 'Incorrect password'));
-                }, 40);
+                const msg = rem !== undefined
+                    ? `${tr('incorrect_password', 'Incorrect password')} (${rem} ${tr('attempts_remaining', 'attempts remaining')})`
+                    : tr('incorrect_password', 'Incorrect password');
+                if (isOpen) {
+                    pendingPasswordCallback = retryFn;
+                    pendingPasswordCancelCallback = onCancel;
+                    resetPasswordModalControls();
+                    showPasswordError(msg);
+                    const inp = document.getElementById('current-password-input');
+                    if (inp) { inp.focus(); inp.select(); }
+                } else {
+                    requirePassword(retryFn, onCancel);
+                    setTimeout(() => showPasswordError(msg), 40);
+                }
                 return true;
             }
             if (data.error === 'max_attempts_reached' || data.error === 'account_blocked') {
+                closePasswordModal(true);
                 if (typeof onCancel === 'function') onCancel();
                 Swal.fire({
                     icon: 'error',
@@ -3417,8 +3760,56 @@
             }
         }
 
+        function toggleAvatarMenu(event) {
+            if (event) event.stopPropagation();
+            if (typeof closeDropdown === 'function') closeDropdown();
+            if (!currentUser || !currentUser.icon) {
+                const inp = document.getElementById('icon-input');
+                if (inp) inp.click();
+                return;
+            }
+            const menu = document.getElementById('avatar-menu');
+            const btn = document.getElementById('avatar-edit-trigger');
+            if (!menu) return;
+            const show = !menu.classList.contains('show');
+            menu.classList.toggle('show', show);
+            if (btn) btn.setAttribute('aria-expanded', show ? 'true' : 'false');
+        }
+
+        function closeAvatarMenu() {
+            const menu = document.getElementById('avatar-menu');
+            const btn = document.getElementById('avatar-edit-trigger');
+            if (menu) menu.classList.remove('show');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+        }
+
+        async function removeProfileAvatar() {
+            closeAvatarMenu();
+            const conf = await Swal.fire({
+                title: tr('remove_photo', 'Remove photo'),
+                text: tr('remove_photo_confirm', 'Remove your profile photo and switch back to your initials avatar?'),
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: tr('remove_photo', 'Remove photo'),
+                cancelButtonText: tr('cancel', 'Cancel'),
+                customClass: { confirmButton: 'swal2-confirm--danger' }
+            });
+            if (!conf.isConfirmed) return;
+            try {
+                const response = await fetch('/profile/icon/delete', { method: 'POST' });
+                const data = await parseJSONSafe(response, tr('failed_remove_avatar', 'Failed to remove profile photo'));
+                if (!response.ok || !data.success) {
+                    throw new Error(data.error || tr('failed_remove_avatar', 'Failed to remove profile photo'));
+                }
+                window.GilosUI.toast(tr('avatar_removed', 'Profile photo removed'), 'success');
+                loadAccount(true);
+            } catch (err) {
+                window.GilosUI.toast(err.message || tr('failed_remove_avatar', 'Failed to remove profile photo'), 'error');
+            }
+        }
+
         // Account Loading & Rendering
-        async function loadAccount() {
+        async function loadAccount(force = false) {
             const container = document.getElementById('account-content');
             if (!container.innerHTML.trim()) {
                 container.innerHTML = `<div class="skeleton" style="height:126px;border-radius:var(--radius-lg);"></div><div class="console-grid"><div class="skeleton" style="height:280px;border-radius:var(--radius-lg);"></div><div class="skeleton" style="height:280px;border-radius:var(--radius-lg);"></div></div>`;
@@ -3431,6 +3822,12 @@
 
                 const user = await parseJSONSafe(response, tr('failed_load_profile', 'Failed to load profile'));
                 currentUser = user;
+                hasLoadedAccount = true;
+
+                if (itiProfilePhone && typeof itiProfilePhone.destroy === 'function') {
+                    try { itiProfilePhone.destroy(); } catch (e) {}
+                    itiProfilePhone = null;
+                }
 
                 // Update top app bar & left settings rail
                 const appImg = document.getElementById('appbar-avatar-img');
@@ -3481,14 +3878,21 @@
                 if (ddHandle && user.username) ddHandle.textContent = user.username;
 
                 const avatarInitial = escapeHtml((user.first_name || user.username || '?').charAt(0).toUpperCase());
-                const mfaActive = Boolean(user.mfa_totp_enabled || user.mfa_email_enabled || user.mfa_phone_enabled);
+                const mfaEnabledCount = (user.mfa_totp_enabled ? 1 : 0) + (user.mfa_email_enabled ? 1 : 0) + (user.mfa_phone_enabled ? 1 : 0);
+                const mfaActive = mfaEnabledCount > 0;
                 const emailBadgeHtml = user.email
-                    ? `<span class="badge ${user.email_verified ? 'badge-verified' : 'badge-unverified'}">${escapeHtml(tr('email', 'Email'))}: ${escapeHtml(user.email_verified ? tr('verified_badge', 'Verified') : tr('unverified_badge', 'Unverified'))}</span>`
+                    ? `<button type="button" class="badge ${user.email_verified ? 'badge-verified' : 'badge-unverified'} hero-badge-btn" onclick="focusHomeField('email')">${escapeHtml(tr('email', 'Email'))}: ${escapeHtml(user.email_verified ? tr('verified_badge', 'Verified') : tr('unverified_badge', 'Unverified'))}</button>`
                     : '';
                 const phoneBadgeHtml = user.phone
-                    ? `<span class="badge ${user.phone_verified ? 'badge-verified' : 'badge-unverified'}">${escapeHtml(tr('phone', 'Phone'))}: ${escapeHtml(user.phone_verified ? tr('verified_badge', 'Verified') : tr('unverified_badge', 'Unverified'))}</span>`
+                    ? `<button type="button" class="badge ${user.phone_verified ? 'badge-verified' : 'badge-unverified'} hero-badge-btn" onclick="focusHomeField('phone')">${escapeHtml(tr('phone', 'Phone'))}: ${escapeHtml(user.phone_verified ? tr('verified_badge', 'Verified') : tr('unverified_badge', 'Unverified'))}</button>`
                     : '';
-                const mfaSummaryBadge = `<span class="badge ${mfaActive ? 'badge-success' : 'badge-neutral'}">${escapeHtml(mfaActive ? tr('mfa_enabled', 'Two-step on') : tr('mfa_off', 'Two-step off'))}</span>`;
+                const mfaSummaryBadge = `<button type="button" class="badge ${mfaActive ? 'badge-success' : 'badge-neutral'} hero-badge-btn" onclick="focusHomeField('mfa-section-card')">${escapeHtml(mfaActive ? tr('mfa_enabled', 'Two-step on') : tr('mfa_off', 'Two-step off'))}</button>`;
+                const deletionBadgeHtml = (user.status === 'pending_deletion' || user.deletion_pending)
+                    ? `<button type="button" id="hero-deletion-badge" class="badge badge-warning hero-badge-btn" onclick="focusHomeField('section-danger')">${escapeHtml(tr('pending_deletion_badge', 'Deletion pending'))}</button>`
+                    : '';
+                const createdDateFormatted = user.created_at
+                    ? new Date(user.created_at).toLocaleDateString(document.documentElement.lang || 'en', { year: 'numeric', month: 'short', day: 'numeric' })
+                    : '';
 
                 const changesRemaining = Math.max(0, 3 - (user.username_changes_count || 0));
 
@@ -3497,12 +3901,23 @@
                     <section class="account-hero" id="section-hero">
                         <div class="account-hero-left">
                             <div class="avatar-uploader">
-                                <div class="avatar-circle" id="hero-avatar-display">
+                                <div class="avatar-circle" id="hero-avatar-display" role="button" tabindex="0" onclick="toggleAvatarMenu(event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleAvatarMenu(event);}" title="${escapeHtml(tr('change_photo', 'Change photo'))}" aria-label="${escapeHtml(tr('change_photo', 'Change photo'))}">
                                     ${user.icon ? `<img src="${escapeHtml(user.icon)}" alt="Avatar">` : `<span>${avatarInitial}</span>`}
                                 </div>
-                                <button type="button" class="avatar-edit-btn" onclick="document.getElementById('icon-input').click()" title="${escapeHtml(tr('change_photo', 'Change photo'))}" aria-label="${escapeHtml(tr('change_photo', 'Change photo'))}">
+                                <button type="button" class="avatar-edit-btn" id="avatar-edit-trigger" onclick="toggleAvatarMenu(event)" ${user.icon ? 'aria-haspopup="menu" aria-expanded="false"' : ''} title="${escapeHtml(tr('change_photo', 'Change photo'))}" aria-label="${escapeHtml(tr('change_photo', 'Change photo'))}">
                                     ${window.GilosUI.icon('camera', { size: 14 })}
                                 </button>
+                                ${user.icon ? `
+                                <div class="avatar-menu" id="avatar-menu" role="menu">
+                                    <button type="button" class="dropdown-item" role="menuitem" onclick="closeAvatarMenu(); document.getElementById('icon-input').click();">
+                                        ${window.GilosUI.icon('camera', { size: 15 })}
+                                        <span>${escapeHtml(tr('change_photo', 'Change photo'))}</span>
+                                    </button>
+                                    <button type="button" class="dropdown-item dropdown-item--danger" role="menuitem" onclick="removeProfileAvatar()">
+                                        ${window.GilosUI.icon('delete', { size: 15 })}
+                                        <span>${escapeHtml(tr('remove_photo', 'Remove photo'))}</span>
+                                    </button>
+                                </div>` : ''}
                                 <input type="file" id="icon-input" accept="image/*" style="display:none;" onchange="handleIconSelect(event)">
                             </div>
                             <div class="hero-meta">
@@ -3518,10 +3933,12 @@
                                         <span>${escapeHtml(tr('account_id_label', 'User ID'))}: #${escapeHtml(String(user.id))}</span>
                                         ${window.GilosUI.icon('copy', { size: 11 })}
                                     </button>
+                                    ${createdDateFormatted ? `<span>&middot;</span><span class="hero-member-since">${window.GilosUI.icon('clock', { size: 13 })}<span>${escapeHtml(tr('member_since', 'Member since %s').replace('%s', createdDateFormatted))}</span></span>` : ''}
                                 </div>
                             </div>
                         </div>
-                        <div class="hero-badges">
+                        <div class="hero-badges" id="hero-badges">
+                            ${deletionBadgeHtml}
                             ${emailBadgeHtml}
                             ${phoneBadgeHtml}
                             ${mfaSummaryBadge}
@@ -3535,19 +3952,21 @@
                         const hasMfaOk = Boolean(user.mfa_totp_enabled || user.mfa_email_enabled || user.mfa_phone_enabled);
                         const checkItems = [
                             { done: hasDisplayName, label: tr('check_display_name', 'Profile display name'), actionLabel: tr('complete_name_action', 'Complete name'), targetId: 'first-name' },
-                            { done: hasEmailOk, label: tr('check_email_verified', 'Recovery email address'), actionLabel: tr('add_or_verify_email', 'Add email'), targetId: 'email' },
-                            { done: hasPhoneOk, label: tr('check_phone_verified', 'Recovery phone number'), actionLabel: tr('add_or_verify_phone', 'Add phone'), targetId: 'phone' },
+                            { done: hasEmailOk, label: tr('check_email_verified', 'Recovery email address'), actionLabel: user.email ? tr('verify_email_action', 'Verify email') : tr('add_or_verify_email', 'Add email'), targetId: 'email' },
+                            { done: hasPhoneOk, label: tr('check_phone_verified', 'Recovery phone number'), actionLabel: user.phone ? tr('verify_phone_action', 'Verify phone') : tr('add_or_verify_phone', 'Add phone'), targetId: 'phone' },
                             { done: hasMfaOk, label: tr('check_mfa_enabled', 'Two-step verification'), actionLabel: tr('enable_2fa_action', 'Turn on 2FA'), targetId: 'mfa-section-card' }
                         ];
                         const score = checkItems.filter(i => i.done).length;
                         const total = checkItems.length;
                         const pendingItems = checkItems.filter(i => !i.done);
+                        const railCheckupDot = document.getElementById('rail-checkup-dot');
+                        if (railCheckupDot) railCheckupDot.classList.toggle('hidden', pendingItems.length === 0);
                         if (pendingItems.length === 0) return '';
                         const pct = Math.round((score / total) * 100);
                         const scoreLabel = tr('security_checkup_score', '{score} of {total} checks completed').replace('{score}', String(score)).replace('{total}', String(total));
                         const warnSvg = window.GilosUI.icon('warning', { size: 13 });
                         return `
-                        <section class="security-checkup" id="security-checkup-box" aria-label="${escapeHtml(tr('security_checkup', 'Security checkup'))}">
+                        <section class="security-checkup ${checkupCollapsed ? 'is-collapsed' : ''}" id="security-checkup-box" aria-label="${escapeHtml(tr('security_checkup', 'Security checkup'))}">
                             <div class="checkup-header">
                                 <div>
                                     <h3 class="checkup-title">
@@ -3558,6 +3977,7 @@
                                 </div>
                                 <div class="checkup-header-actions">
                                     <span class="checkup-score-pill">${escapeHtml(scoreLabel)}</span>
+                                    <button type="button" class="btn btn-ghost btn-sm" onclick="toggleSecurityCheckup()">${escapeHtml(checkupCollapsed ? tr('toggle_checkup_details', 'Details') : tr('checkup_dismiss', 'Hide'))}</button>
                                 </div>
                             </div>
                             <div class="checkup-progress-track" aria-hidden="true">
@@ -3592,22 +4012,22 @@
                                     <button type="submit" form="names-form" class="btn btn-primary btn-sm" id="names-save-btn" disabled>${escapeHtml(tr('save', 'Save'))}</button>
                                 </div>
                             </div>
-                            <form id="names-form" class="form-grid">
+                            <form id="names-form" class="form-grid" novalidate>
                                 <div class="field">
                                     <label for="first-name">${escapeHtml(tr('first_name', 'First Name'))}</label>
-                                    <input type="text" id="first-name" name="first_name" class="console-input" value="${escapeHtml(user.first_name || '')}" maxlength="100" required>
+                                    <input type="text" id="first-name" name="first_name" class="console-input" value="${escapeHtml(user.first_name || '')}" maxlength="50" required>
                                 </div>
                                 <div class="field">
                                     <label for="last-name">${escapeHtml(tr('last_name', 'Last Name'))}</label>
-                                    <input type="text" id="last-name" name="last_name" class="console-input" value="${escapeHtml(user.last_name || '')}" maxlength="100">
+                                    <input type="text" id="last-name" name="last_name" class="console-input" value="${escapeHtml(user.last_name || '')}" maxlength="50">
                                 </div>
                                 <div class="field">
                                     <label for="middle-name">${escapeHtml(tr('middle_name', 'Middle Name'))}</label>
-                                    <input type="text" id="middle-name" name="middle_name" class="console-input" value="${escapeHtml(user.middle_name || '')}" maxlength="100">
+                                    <input type="text" id="middle-name" name="middle_name" class="console-input" value="${escapeHtml(user.middle_name || '')}" maxlength="50">
                                 </div>
                                 <div class="field">
                                     <label for="nickname">${escapeHtml(tr('nickname', 'Nickname'))}</label>
-                                    <input type="text" id="nickname" name="nickname" class="console-input" value="${escapeHtml(user.nickname || '')}" maxlength="100">
+                                    <input type="text" id="nickname" name="nickname" class="console-input" value="${escapeHtml(user.nickname || '')}" maxlength="50">
                                 </div>
                             </form>
                         </section>
@@ -3620,7 +4040,7 @@
                                         <span class="card-title-icon" aria-hidden="true">${window.GilosUI.icon('person-accounts', { size: 16 })}</span>
                                         <span>{{ if .AppIDLabel }}{{ .AppIDLabel }}{{ else }}Gilos Username{{ end }}</span>
                                     </h3>
-                                    <p class="card-desc">${escapeHtml(tr('gilos_id_desc', 'Your unique @username handle across all Gilos services.'))}</p>
+                                    <p class="card-desc">${escapeHtml(tr('gilos_id_desc', 'Your unique username across all Gilos services.'))}</p>
                                 </div>
                                 <button type="submit" form="username-form" class="btn btn-primary btn-sm" id="username-update-btn" disabled>${escapeHtml(tr('update', 'Update'))}</button>
                             </div>
@@ -3633,13 +4053,14 @@
                                     <div class="gilos-input-group ${changesRemaining === 0 ? 'is-disabled' : ''}">
                                         <span class="gilos-input-addon gilos-input-addon--icon" aria-hidden="true">${window.GilosUI.icon('person', { size: 17 })}</span>
                                         <input type="text" id="new-username" name="username" class="gilos-input-control"
-                                               value="${escapeHtml(user.username)}" required
+                                               value="${escapeHtml(user.username)}" required maxlength="30"
+                                               autocapitalize="none" autocomplete="username" spellcheck="false"
                                                placeholder="${escapeHtml(tr('enter_new_gilos_id', 'Enter new username'))}"
                                                ${changesRemaining === 0 ? 'disabled' : ''}
                                                oninput="handleUsernameInput(this)">
                                         <span class="input-adornment-right" id="username-indicator"></span>
                                     </div>
-                                    <span id="username-status-msg" class="field-status-note">${escapeHtml(changesRemaining === 0 ? tr('username_changes_left', 'Changes remaining: %d/3').replace('%d', '0') : tr('username_requirements', 'Use 5-30 lowercase letters & numbers.'))}</span>
+                                    <span id="username-status-msg" class="field-status-note">${escapeHtml(changesRemaining === 0 ? tr('username_limit_reached', "You've used all 3 username changes for this 30-day period.") : tr('username_requirements', 'Use 5-30 lowercase letters & numbers.'))}</span>
                                 </div>
                                 <div class="info-callout">
                                     <span style="flex-shrink:0;margin-top:1px;display:inline-flex;">${window.GilosUI.icon('info', { size: 15 })}</span>
@@ -3690,7 +4111,7 @@
                                         <span class="card-title-icon" aria-hidden="true">${window.GilosUI.icon('shield-checkmark', { size: 16 })}</span>
                                         <span>${escapeHtml(tr('two_step_verification', 'Two-Step Verification'))}</span>
                                         ${mfaActive
-                                            ? `<span class="badge badge-success">${escapeHtml(tr('mfa_enabled_badge', 'Enabled'))}</span>`
+                                            ? `<span class="badge badge-success">${escapeHtml(tr('mfa_active_count', '{count} of 3 active').replace('{count}', String(mfaEnabledCount)))}</span>`
                                             : `<span class="badge badge-neutral">${escapeHtml(tr('mfa_off', 'Two-step off'))}</span>`}
                                     </h3>
                                     <p class="card-desc">${escapeHtml(tr('mfa_section_desc', 'Add a second check at sign-in to keep your account protected.'))}</p>
@@ -3725,6 +4146,7 @@
                                         <div class="mfa-row-body">
                                             <div class="mfa-row-title-line">
                                                 <span>${escapeHtml(tr('email', 'Email'))}</span>
+                                                ${user.email ? `<span class="mfa-row-contact">${escapeHtml(user.email)}</span>` : ''}
                                             </div>
                                             <span class="mfa-row-desc">${user.email
                                                 ? escapeHtml(tr('mfa_email_desc', 'Receive a one-time security code at your email when signing in.'))
@@ -3732,7 +4154,7 @@
                                         </div>
                                     </div>
                                     <label class="toggle-switch" title="${escapeHtml(tr('enable_two_step_email', 'Enable email verification'))}">
-                                        <input type="checkbox" id="mfa-email-checkbox" ${user.mfa_email_enabled ? 'checked' : ''} ${!user.email ? 'disabled' : ''}>
+                                        <input type="checkbox" id="mfa-email-checkbox" aria-label="${escapeHtml(tr('enable_two_step_email', 'Enable email verification'))}" ${user.mfa_email_enabled ? 'checked' : ''} ${!user.email ? 'disabled' : ''}>
                                         <span class="slider"></span>
                                     </label>
                                 </div>
@@ -3746,6 +4168,7 @@
                                         <div class="mfa-row-body">
                                             <div class="mfa-row-title-line">
                                                 <span>${escapeHtml(tr('phone', 'Phone'))}</span>
+                                                ${user.phone ? `<span class="mfa-row-contact">+${escapeHtml(String(user.phone))}</span>` : ''}
                                             </div>
                                             <span class="mfa-row-desc">${user.phone
                                                 ? escapeHtml(tr('mfa_phone_desc', 'Receive a one-time SMS code on your phone number when signing in.'))
@@ -3753,7 +4176,7 @@
                                         </div>
                                     </div>
                                     <label class="toggle-switch" title="${escapeHtml(tr('enable_two_step_phone', 'Enable phone verification'))}">
-                                        <input type="checkbox" id="mfa-phone-checkbox" ${user.mfa_phone_enabled ? 'checked' : ''} ${!user.phone ? 'disabled' : ''}>
+                                        <input type="checkbox" id="mfa-phone-checkbox" aria-label="${escapeHtml(tr('enable_two_step_phone', 'Enable phone verification'))}" ${user.mfa_phone_enabled ? 'checked' : ''} ${!user.phone ? 'disabled' : ''}>
                                         <span class="slider"></span>
                                     </label>
                                 </div>
@@ -3780,7 +4203,6 @@
                                         <button type="button" class="gilos-input-action pw-eye-btn" onclick="toggleHomePassword('new-password', this)" aria-label="${escapeHtml(tr('show_password', 'Show password'))}"></button>
                                     </div>
                                     <div id="home-newpw-caps" class="caps-warning" hidden></div>
-                                    <div id="home-pw-strength"></div>
                                 </div>
                                 <div class="field">
                                     <label for="confirm-new-password">${escapeHtml(tr('confirm_new_password', 'Confirm New Password'))}</label>
@@ -3790,6 +4212,9 @@
                                     </div>
                                     <div id="home-confirmpw-caps" class="caps-warning" hidden></div>
                                     <div id="home-pw-match" class="field-status-note"></div>
+                                </div>
+                                <div class="field field--full">
+                                    <div id="home-pw-strength"></div>
                                 </div>
                             </form>
                         </section>
@@ -3956,6 +4381,7 @@
                 checkPendingVerifications(false);
                 loadDeletionStatus();
                 loadActivity(1);
+                prefetchRailCounts();
             } catch (error) {
                 container.innerHTML = `<div class="empty-state"><p>${escapeHtml(tr('failed_load_account', 'Failed to load account.'))}</p><button type="button" class="btn btn-secondary btn-sm" onclick="loadAccount()">${escapeHtml(tr('refresh_list', 'Refresh'))}</button></div>`;
             }
@@ -3989,6 +4415,13 @@
                 syncNamesDirty();
                 namesForm.addEventListener('submit', async (e) => {
                     e.preventDefault();
+                    const firstInp = document.getElementById('first-name');
+                    const firstVal = firstInp ? firstInp.value.trim() : '';
+                    if (!firstVal) {
+                        window.GilosUI.toast(tr('missing_first_last_name', 'Please enter your first name.'), 'warning');
+                        if (firstInp) firstInp.focus();
+                        return;
+                    }
                     const btn = document.getElementById('names-save-btn');
                     window.GilosUI.setButtonLoading(btn, true, tr('loading', 'Loading...'));
                     try {
@@ -3999,7 +4432,7 @@
                         const data = await parseJSONSafe(response, tr('failed_update_names', 'Failed to update names'));
                         if (!data.success) throw new Error(data.error || tr('failed_update_names', 'Failed to update names'));
                         window.GilosUI.toast(tr('names_updated', 'Names updated successfully'), 'success');
-                        loadAccount();
+                        loadAccount(true);
                     } catch (err) {
                         window.GilosUI.toast(err.message, 'error');
                     } finally {
@@ -4022,7 +4455,6 @@
 
                     const updateBtn = document.getElementById('username-update-btn');
                     const attemptUpdate = async (pw) => {
-                        let reloading = false;
                         window.GilosUI.setButtonLoading(updateBtn, true, tr('loading', 'Loading...'));
                         try {
                             const response = await fetch('/profile/username/update', {
@@ -4033,16 +4465,19 @@
                             const data = await parseJSONSafe(response, tr('update_failed', 'Update failed'));
                             if (!response.ok) {
                                 if (handlePasswordError(data, attemptUpdate)) return;
+                                closePasswordModal(true);
                                 throw new Error(data.error || tr('update_failed', 'Update failed'));
                             }
-                            reloading = true;
-                            allowProgrammaticUnload = true;
+                            closePasswordModal(true);
                             window.GilosUI.toast(tr('username_updated', 'Username updated successfully!'), 'success');
-                            setTimeout(() => window.location.reload(), 650);
+                            loadAccount(true);
                         } catch (err) {
+                            closePasswordModal(true);
                             Swal.fire(tr('error', 'Error'), err.message, 'error');
                         } finally {
-                            if (!reloading) window.GilosUI.setButtonLoading(updateBtn, false);
+                            if (document.body.contains(updateBtn)) {
+                                window.GilosUI.setButtonLoading(updateBtn, false);
+                            }
                         }
                     };
                     requirePassword(attemptUpdate);
@@ -4098,13 +4533,17 @@
                             const data = await parseJSONSafe(response, tr('failed_update_password', 'Failed to update password'));
                             if (!data.success) {
                                 if (handlePasswordError(data, attemptPw)) return;
+                                closePasswordModal(true);
                                 throw new Error(data.error || tr('failed_update_password', 'Failed to update password'));
                             }
+                            closePasswordModal(true);
                             window.GilosUI.toast(tr('password_updated', 'Password updated successfully'), 'success');
                             e.target.reset();
                             if (matchEl) matchEl.textContent = '';
                             resetHomePwStrength();
+                            loadActivity(1);
                         } catch (err) {
+                            closePasswordModal(true);
                             Swal.fire(tr('error', 'Error'), err.message, 'error');
                         } finally {
                             window.GilosUI.setButtonLoading(pwBtn, false);
@@ -4160,7 +4599,10 @@
                         if (phoneInput) {
                             if (itiProfilePhone && typeof itiProfilePhone.setNumber === 'function') {
                                 if (initialPhone) itiProfilePhone.setNumber(initialPhone);
-                                else phoneInput.value = '';
+                                else {
+                                    phoneInput.value = '';
+                                    if (typeof itiProfilePhone.setCountry === 'function') itiProfilePhone.setCountry('uz');
+                                }
                             } else {
                                 phoneInput.value = initialPhone;
                             }
@@ -4195,6 +4637,24 @@
                         phoneVal = phoneEl.value.trim();
                     }
 
+                    const removingEmail = Boolean(initialEmail && !emailVal);
+                    const removingPhone = Boolean(initialPhone && !phoneVal);
+                    if (removingEmail || removingPhone) {
+                        const removedLabel = removingEmail && removingPhone
+                            ? `${tr('email', 'Email')} & ${tr('phone', 'Phone')}`
+                            : (removingEmail ? tr('email', 'Email') : tr('phone', 'Phone'));
+                        const conf = await Swal.fire({
+                            title: tr('unlink_contact_confirm_title', 'Remove %s?').replace('%s', removedLabel),
+                            text: tr('unlink_contact_confirm_desc', 'Removing this contact will also turn off %s two-step sign-in verification.').replace('%s', removedLabel),
+                            icon: 'warning',
+                            showCancelButton: true,
+                            confirmButtonText: tr('unlink_contact_confirm_btn', 'Remove'),
+                            cancelButtonText: tr('cancel', 'Cancel'),
+                            customClass: { confirmButton: 'swal2-confirm--danger' }
+                        });
+                        if (!conf.isConfirmed) return;
+                    }
+
                     const params = new URLSearchParams();
                     params.append('email', emailVal);
                     params.append('phone', phoneVal);
@@ -4215,19 +4675,27 @@
                             const data = await parseJSONSafe(response, tr('failed_update_contact', 'Failed to update contact'));
                             if (!data.success) {
                                 if (handlePasswordError(data, attemptContact)) return;
+                                closePasswordModal(true);
                                 throw new Error(data.error || tr('failed_update_contact', 'Failed to update contact'));
                             }
+                            closePasswordModal(true);
                             if (contactDiscardBtn) contactDiscardBtn.classList.add('hidden');
                             if (data.verification_needed && data.verification_needed.length > 0) {
+                                if (removingEmail || removingPhone) {
+                                    await loadAccount(true);
+                                }
                                 checkPendingVerifications(true);
                             } else {
                                 window.GilosUI.toast(tr('contact_updated', 'Contact updated successfully'), 'success');
-                                loadAccount();
+                                loadAccount(true);
                             }
                         } catch (err) {
+                            closePasswordModal(true);
                             Swal.fire(tr('error', 'Error'), err.message, 'error');
                         } finally {
-                            window.GilosUI.setButtonLoading(contactBtn, false);
+                            if (document.body.contains(contactBtn)) {
+                                window.GilosUI.setButtonLoading(contactBtn, false);
+                            }
                             syncContactDirty();
                         }
                     };
@@ -4259,11 +4727,14 @@
                         const data = await parseJSONSafe(response, tr('mfa_update_failed', 'Could not update two-step setting'));
                         if (!data.success) {
                             if (handlePasswordError(data, attemptMfa, rollback)) return;
+                            closePasswordModal(true);
                             throw new Error(data.error || tr('mfa_update_failed', 'Could not update two-step setting'));
                         }
+                        closePasswordModal(true);
                         window.GilosUI.toast(tr('mfa_updated', 'Two-step setting updated'), 'success');
-                        loadAccount();
+                        loadAccount(true);
                     } catch (err) {
+                        closePasswordModal(true);
                         rollback();
                         window.GilosUI.toast(err.message, 'error');
                     } finally {
@@ -4277,8 +4748,20 @@
             if (mfaPhoneCb) mfaPhoneCb.addEventListener('change', () => submitMfaToggle(mfaPhoneCb));
         }
 
+        function toggleSecurityCheckup() {
+            checkupCollapsed = !checkupCollapsed;
+            const box = document.getElementById('security-checkup-box');
+            if (!box) return;
+            box.classList.toggle('is-collapsed', checkupCollapsed);
+            const btn = box.querySelector('.checkup-header-actions button');
+            if (btn) {
+                btn.textContent = checkupCollapsed ? tr('toggle_checkup_details', 'Details') : tr('checkup_dismiss', 'Hide');
+            }
+        }
+
         function handleUsernameInput(input) {
-            input.value = input.value.toLowerCase().replace(/[^a-z0-9]/g, '');
+            const cleaned = input.value.toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (input.value !== cleaned) input.value = cleaned;
             const val = input.value;
             const indicator = document.getElementById('username-indicator');
             const msgEl = document.getElementById('username-status-msg');
@@ -4307,7 +4790,12 @@
             usernameTimer = setTimeout(async () => {
                 try {
                     const response = await fetch(`/profile/username/check?username=${encodeURIComponent(val)}`);
-                    if (!response.ok || input.value !== val) return;
+                    if (input.value !== val) return;
+                    if (!response.ok) {
+                        if (indicator) indicator.innerHTML = '';
+                        if (saveBtn) saveBtn.disabled = true;
+                        return;
+                    }
                     const data = await parseJSONSafe(response, tr('update_failed', 'Check failed'));
                     if (input.value !== val) return;
                     if (data.available) {
@@ -4319,31 +4807,59 @@
                         if (msgEl) { msgEl.textContent = data.error || tr('username_taken', 'Username is already taken'); msgEl.className = 'field-status-note is-err'; }
                         if (saveBtn) saveBtn.disabled = true;
                     }
-                } catch (e) {}
+                } catch (e) {
+                    if (input.value === val && indicator) indicator.innerHTML = '';
+                }
             }, 320);
         }
 
         // Authenticator TOTP Modal
         function openTOTPModal() {
+            provisionalTotpUrl = '';
+            showModal('totp-modal');
+            refreshTOTPSetup();
+        }
+
+        function refreshTOTPSetup() {
             const errEl = document.getElementById('totp-error');
             const qrWrap = document.getElementById('totp-qr-container');
             const qrImg = document.getElementById('totp-qr');
             const secretEl = document.getElementById('totp-secret');
+            const openLink = document.getElementById('totp-open-app-link');
+            const refreshBtn = document.getElementById('totp-refresh-btn');
+            const copyBadge = document.getElementById('totp-secret-copy-badge');
             if (errEl) { errEl.textContent = ''; errEl.classList.remove('is-visible'); }
             if (qrWrap) qrWrap.classList.add('is-loading');
             if (qrImg) qrImg.removeAttribute('src');
-            if (secretEl) secretEl.textContent = '...';
+            if (secretEl) {
+                secretEl.textContent = '...';
+                delete secretEl.dataset.secret;
+            }
+            if (openLink) {
+                openLink.href = '#';
+                openLink.classList.add('hidden');
+            }
+            if (refreshBtn) refreshBtn.classList.add('hidden');
+            if (copyBadge) copyBadge.textContent = tr('copy', 'Copy');
             clearOTPInputs('totp-otp');
-            showModal('totp-modal');
             fetch('/profile/totp/generate')
                 .then(async (r) => {
                     if (!r.ok) throw new Error(tr('failed_load_qr', 'Failed to load QR code'));
                     return parseJSONSafe(r, tr('failed_load_qr', 'Failed to load QR code'));
                 })
                 .then(data => {
-                    if (qrImg) qrImg.src = 'data:image/png;base64,' + data.qr_base64;
+                    if (qrImg && data.qr_base64) qrImg.src = 'data:image/png;base64,' + data.qr_base64;
                     if (qrWrap) qrWrap.classList.remove('is-loading');
-                    if (secretEl) secretEl.textContent = data.secret;
+                    if (secretEl) {
+                        const rawSecret = String(data.secret || '').trim();
+                        secretEl.dataset.secret = rawSecret;
+                        secretEl.textContent = rawSecret.replace(/(.{4})/g, '$1 ').trim();
+                    }
+                    provisionalTotpUrl = String(data.url || '').trim();
+                    if (openLink && provisionalTotpUrl.startsWith('otpauth://')) {
+                        openLink.href = provisionalTotpUrl;
+                        openLink.classList.remove('hidden');
+                    }
                     setupOTPInputs('totp-otp', verifyTOTP);
                     const first = document.querySelector('#totp-otp .otp-input');
                     if (first) first.focus();
@@ -4351,6 +4867,7 @@
                 .catch(err => {
                     if (qrWrap) qrWrap.classList.remove('is-loading');
                     if (errEl) { errEl.textContent = err.message; errEl.classList.add('is-visible'); }
+                    if (refreshBtn) refreshBtn.classList.remove('hidden');
                 });
         }
 
@@ -4358,9 +4875,19 @@
             hideModal('totp-modal');
         }
 
-        function copyTotpSecret() {
-            const secret = document.getElementById('totp-secret').textContent;
-            if (secret) copyToClipboard(secret);
+        async function copyTotpSecret() {
+            const secretEl = document.getElementById('totp-secret');
+            const secret = secretEl ? (secretEl.dataset.secret || secretEl.textContent.replace(/\s+/g, '')).trim() : '';
+            if (!secret || secret === '...') return;
+            const badgeEl = document.getElementById('totp-secret-copy-badge');
+            const ok = await copyToClipboard(secret, null, tr('copied_clipboard', 'Copied to clipboard!'));
+            if (ok && badgeEl) {
+                badgeEl.textContent = tr('copied', 'Copied');
+                clearTimeout(badgeEl._resetTimer);
+                badgeEl._resetTimer = setTimeout(() => {
+                    badgeEl.textContent = tr('copy', 'Copy');
+                }, 1600);
+            }
         }
 
         let isVerifyingTOTP = false;
@@ -4369,6 +4896,7 @@
             const code = getOTPValue('totp-otp');
             const errEl = document.getElementById('totp-error');
             const verifyBtn = document.getElementById('totp-verify-btn');
+            const refreshBtn = document.getElementById('totp-refresh-btn');
             if (code.length !== 6) {
                 shakeOTPContainer('totp-otp', true);
                 if (errEl) { errEl.textContent = tr('enter_all_6_digits', 'Enter all 6 digits'); errEl.classList.add('is-visible'); }
@@ -4386,10 +4914,15 @@
                     body: JSON.stringify({ code })
                 });
                 const data = await parseJSONSafe(response, tr('invalid_code', 'Invalid code'));
-                if (!data.success) throw new Error(data.error || tr('invalid_code', 'Invalid code'));
+                if (!response.ok || !data.success) {
+                    if (response.status === 429 && refreshBtn) {
+                        refreshBtn.classList.remove('hidden');
+                    }
+                    throw new Error(data.error || tr('invalid_code', 'Invalid code'));
+                }
                 closeTOTPModal();
                 window.GilosUI.toast(tr('authenticator_enabled', 'Authenticator app enabled!'), 'success');
-                loadAccount();
+                loadAccount(true);
             } catch (err) {
                 if (errEl) { errEl.textContent = err.message; errEl.classList.add('is-visible'); }
                 clearOTPInputs('totp-otp');
@@ -4411,7 +4944,8 @@
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonText: tr('disable', 'Disable'),
-                cancelButtonText: tr('cancel', 'Cancel')
+                cancelButtonText: tr('cancel', 'Cancel'),
+                customClass: { confirmButton: 'swal2-confirm--danger' }
             }).then((result) => {
                 if (!result.isConfirmed) return;
                 const attemptDisable = async (pw) => {
@@ -4422,12 +4956,15 @@
                         });
                         const data = await parseJSONSafe(r, tr('failed_disable_totp', 'Failed to disable'));
                         if (data.success) {
+                            closePasswordModal(true);
                             window.GilosUI.toast(tr('authenticator_disabled', 'Authenticator app disabled.'), 'success');
-                            loadAccount();
+                            loadAccount(true);
                         } else if (!handlePasswordError(data, attemptDisable)) {
+                            closePasswordModal(true);
                             Swal.fire(tr('error', 'Error'), data.error || tr('failed_disable_totp', 'Failed to disable'), 'error');
                         }
                     } catch (err) {
+                        closePasswordModal(true);
                         Swal.fire(tr('error', 'Error'), err.message, 'error');
                     }
                 };
@@ -4456,7 +4993,10 @@
                         alertEl.innerHTML = `
                             <div class="info-callout info-callout--warning" style="align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
                                 <span>${escapeHtml(tr('verify_contact_desc', 'Enter the OTP sent to your new contact details.'))} (<strong>${listStr}</strong>)</span>
-                                <button type="button" class="btn btn-primary btn-sm" onclick="showContactVerifyModal()">${escapeHtml(tr('verify', 'Verify'))}</button>
+                                <div class="pending-alert-actions">
+                                    <button type="button" class="btn btn-secondary btn-sm" onclick="cancelContactVerify()">${escapeHtml(tr('cancel_verification', 'Cancel verification'))}</button>
+                                    <button type="button" class="btn btn-primary btn-sm" onclick="showContactVerifyModal()">${escapeHtml(tr('verify', 'Verify'))}</button>
+                                </div>
                             </div>`;
                     } else {
                         alertEl.innerHTML = '';
@@ -4466,11 +5006,29 @@
                 if (pendingVerifications.length > 0 && openIfAny) {
                     showContactVerifyModal();
                 } else if (pendingVerifications.length === 0) {
-                    Object.values(contactTimers).forEach(clearInterval);
-                    contactTimers = {};
-                    hideModal('contact-verify-modal');
+                    closeContactVerifyModal();
                 }
             } catch (e) {}
+        }
+
+        function syncResendButtonState(typ) {
+            const resendBtn = document.getElementById(`resend-${typ}`);
+            if (!resendBtn || resendBtn.dataset.resending === '1') return;
+            const block = document.getElementById(`pending-block-${typ}`);
+            if (block && block.classList.contains('is-verified')) {
+                resendBtn.disabled = true;
+                return;
+            }
+            if ((resends[typ] || 0) >= 3) {
+                resendBtn.disabled = true;
+                resendBtn.textContent = tr('max_resend_reached', 'Max resends reached');
+            } else if ((resendAvailableMap[typ] || 0) > 0) {
+                resendBtn.disabled = true;
+                resendBtn.textContent = tr('wait_seconds', 'Wait %ds').replace('%d', resendAvailableMap[typ]);
+            } else {
+                resendBtn.disabled = false;
+                resendBtn.textContent = tr('resend_otp', 'Resend code');
+            }
         }
 
         function showContactVerifyModal() {
@@ -4529,49 +5087,50 @@
             if (firstOtp) setTimeout(() => firstOtp.focus(), 50);
         }
 
+        function closeContactVerifyModal() {
+            Object.values(contactTimers).forEach(clearInterval);
+            contactTimers = {};
+            hideModal('contact-verify-modal');
+        }
+
         function startContactCountdown(typ) {
             const timerEl = document.getElementById(`timer-${typ}`);
-            const resendBtn = document.getElementById(`resend-${typ}`);
-            function tick() {
-                if (timeRemainingMap[typ] > 0) timeRemainingMap[typ]--;
-                if (resendAvailableMap[typ] > 0) resendAvailableMap[typ]--;
+            function tick(decrement) {
+                if (decrement) {
+                    if (timeRemainingMap[typ] > 0) timeRemainingMap[typ]--;
+                    if (resendAvailableMap[typ] > 0) resendAvailableMap[typ]--;
+                }
                 if (timerEl) {
                     const m = Math.floor((timeRemainingMap[typ] || 0) / 60);
                     const s = (timeRemainingMap[typ] || 0) % 60;
                     timerEl.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
                 }
-                if (resendBtn && resendBtn.dataset.resending !== '1') {
-                    if ((resends[typ] || 0) >= 3) {
-                        resendBtn.disabled = true;
-                        resendBtn.textContent = tr('max_resend_reached', 'Max resends reached');
-                    } else if ((resendAvailableMap[typ] || 0) > 0) {
-                        resendBtn.disabled = true;
-                        resendBtn.textContent = tr('wait_seconds', 'Wait %ds').replace('%d', resendAvailableMap[typ]);
-                    } else {
-                        resendBtn.disabled = false;
-                        resendBtn.textContent = tr('resend_otp', 'Resend code');
-                    }
-                }
+                syncResendButtonState(typ);
             }
-            tick();
-            contactTimers[typ] = setInterval(tick, 1000);
+            tick(false);
+            contactTimers[typ] = setInterval(() => tick(true), 1000);
         }
 
         async function cancelContactVerify() {
+            const cancelBtn = document.getElementById('contact-verify-cancel-btn');
             const types = pendingVerifications.join(',');
             if (!types) {
-                Object.values(contactTimers).forEach(clearInterval);
-                contactTimers = {};
-                hideModal('contact-verify-modal');
+                closeContactVerifyModal();
                 return;
+            }
+            if (cancelBtn && window.GilosUI) {
+                window.GilosUI.setButtonLoading(cancelBtn, true, tr('loading', 'Loading...'));
             }
             try {
                 await fetch(`/profile/contact/cancel?type=${encodeURIComponent(types)}`, { method: 'POST' });
-            } catch (e) {}
-            Object.values(contactTimers).forEach(clearInterval);
-            contactTimers = {};
-            hideModal('contact-verify-modal');
-            loadAccount();
+            } catch (e) {} finally {
+                if (cancelBtn && window.GilosUI) {
+                    window.GilosUI.setButtonLoading(cancelBtn, false);
+                }
+            }
+            closeContactVerifyModal();
+            window.GilosUI.toast(tr('cancel_verification_done', 'Verification cancelled.'), 'info');
+            loadAccount(true);
         }
 
         async function resendContactOTP(typ) {
@@ -4585,7 +5144,7 @@
             try {
                 const response = await fetch(`/profile/contact/resend?type=${encodeURIComponent(typ)}`, { method: 'POST' });
                 const data = await parseJSONSafe(response, tr('failed_resend', 'Failed to resend.'));
-                if (data.success) {
+                if (response.ok && data.success) {
                     timeRemainingMap[typ] = data.time_remaining || 300;
                     resendAvailableMap[typ] = data.resend_available_in || 60;
                     resends[typ] = typeof data.resends === 'number' ? data.resends : ((resends[typ] || 0) + 1);
@@ -4599,6 +5158,7 @@
                 if (resendBtn) {
                     delete resendBtn.dataset.resending;
                     window.GilosUI.setButtonLoading(resendBtn, false);
+                    syncResendButtonState(typ);
                 }
             }
         }
@@ -4631,24 +5191,52 @@
                     body: JSON.stringify(body)
                 });
                 const data = await parseJSONSafe(response, tr('verification_failed', 'Verification failed'));
-                let allDone = true;
-                for (const [typ, res] of Object.entries(data)) {
+                if (!response.ok || (data && (data.error || data.is_blocked))) {
+                    const errMsg = (data && data.error) || tr('verification_failed', 'Verification failed');
+                    window.GilosUI.toast(errMsg, 'error');
+                    for (const typ of pendingVerifications) {
+                        const msgEl = document.getElementById(`message-${typ}`);
+                        if (msgEl) { msgEl.style.color = 'var(--red-600)'; msgEl.textContent = errMsg; }
+                        shakeOTPContainer(`otp-${typ}`, true);
+                    }
+                    if (data && data.is_blocked) {
+                        closeContactVerifyModal();
+                    }
+                    checkPendingVerifications(false);
+                    return;
+                }
+                let remaining = [];
+                let anyFailed = false;
+                for (const typ of pendingVerifications) {
+                    const res = data[typ];
                     const msgEl = document.getElementById(`message-${typ}`);
+                    const blockEl = document.getElementById(`pending-block-${typ}`);
+                    if (!res) {
+                        remaining.push(typ);
+                        continue;
+                    }
                     if (res.success) {
+                        if (blockEl) blockEl.classList.add('is-verified');
+                        document.querySelectorAll(`#otp-${typ} .otp-input`).forEach(inp => { inp.disabled = true; });
+                        if (contactTimers[typ]) {
+                            clearInterval(contactTimers[typ]);
+                            delete contactTimers[typ];
+                        }
+                        syncResendButtonState(typ);
                         if (msgEl) { msgEl.style.color = 'var(--green-700)'; msgEl.textContent = tr('verified', 'Verified!'); }
                     } else {
-                        allDone = false;
+                        anyFailed = true;
+                        remaining.push(typ);
                         shakeOTPContainer(`otp-${typ}`, true);
                         if (msgEl) { msgEl.style.color = 'var(--red-600)'; msgEl.textContent = res.error || tr('invalid_otp', 'Invalid code'); }
                     }
                 }
-                if (allDone) {
-                    Object.values(contactTimers).forEach(clearInterval);
-                    contactTimers = {};
-                    hideModal('contact-verify-modal');
+                if (remaining.length === 0 && !anyFailed) {
+                    closeContactVerifyModal();
                     window.GilosUI.toast(tr('contact_verified', 'Contact verified'), 'success');
-                    loadAccount();
+                    loadAccount(true);
                 } else {
+                    pendingVerifications = remaining;
                     checkPendingVerifications(false);
                 }
             } catch (err) {
@@ -4722,7 +5310,8 @@
                 client_created: { cls: 'activity-dot--info', svg: window.GilosUI.icon('code', { size: 16 }) },
                 client_updated: { cls: 'activity-dot--info', svg: window.GilosUI.icon('code', { size: 16 }) },
                 client_deleted: { cls: 'activity-dot--danger', svg: window.GilosUI.icon('code', { size: 16 }) },
-                client_secret_rotated: { cls: 'activity-dot--warning', svg: window.GilosUI.icon('key-reset', { size: 16 }) }
+                client_secret_rotated: { cls: 'activity-dot--warning', svg: window.GilosUI.icon('key-reset', { size: 16 }) },
+                account_deleted: { cls: 'activity-dot--danger', svg: window.GilosUI.icon('delete', { size: 16 }) }
             };
 
             const rowsHtml = filtered.map(ev => {
@@ -4789,9 +5378,9 @@
                     btn.classList.toggle('active', isActive);
                     btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
                 });
-                allActivity = [];
-                activityTotal = 0;
-                box.innerHTML = `<div class="skeleton" style="height:52px;margin-bottom:8px;"></div><div class="skeleton" style="height:52px;"></div>`;
+                if (!box.querySelector('.activity-list')) {
+                    box.innerHTML = `<div class="skeleton" style="height:52px;margin-bottom:8px;"></div><div class="skeleton" style="height:52px;"></div>`;
+                }
             }
 
             try {
@@ -4857,9 +5446,7 @@
             if (triggerBtn && window.GilosUI) {
                 window.GilosUI.setButtonLoading(triggerBtn, true, tr('loading', 'Loading...'));
             }
-            if (page === 1) {
-                allSessions = [];
-                sessionsTotal = 0;
+            if (page === 1 && !container.querySelector('.cards-grid')) {
                 container.innerHTML = `<div class="cards-grid"><div class="skeleton" style="height:210px;border-radius:var(--radius-lg);"></div><div class="skeleton" style="height:210px;border-radius:var(--radius-lg);"></div></div>`;
             }
 
@@ -4874,7 +5461,22 @@
                 allSessions = page === 1 ? list : allSessions.concat(list);
                 sessionsTotal = Number(pag.total || 0);
                 hasMoreSessions = Boolean(pag.has_next_page);
-                renderSessionsGrid();
+                updateRailBadge('rail-badge-sessions', sessionsTotal || allSessions.length);
+                if (page > 1 && document.getElementById('sessions-filter-bar')) {
+                    const totalLoaded = allSessions.length;
+                    const browserLoaded = allSessions.filter(s => s.type === 'native').length;
+                    const appsLoaded = allSessions.filter(s => s.type !== 'native').length;
+                    const pillCounts = { all: Math.max(sessionsTotal, totalLoaded), browser: browserLoaded, apps: appsLoaded };
+                    document.querySelectorAll('#sessions-filter-bar .filter-pill').forEach(btn => {
+                        const cEl = btn.querySelector('.filter-pill-count');
+                        if (cEl && pillCounts[btn.dataset.sessionsFilter] !== undefined) {
+                            cEl.textContent = String(pillCounts[btn.dataset.sessionsFilter]);
+                        }
+                    });
+                    renderSessionsCards();
+                } else {
+                    renderSessionsGrid();
+                }
             } catch (err) {
                 container.innerHTML = `<div class="empty-state"><p>${escapeHtml(tr('failed_load_sessions', 'Failed to load sessions.'))}</p><button type="button" class="btn btn-secondary btn-sm" onclick="loadSessions(1, this)">${escapeHtml(tr('refresh_list', 'Refresh'))}</button></div>`;
             } finally {
@@ -4919,7 +5521,7 @@
                     <div class="filter-pills" id="sessions-filter-bar">
                         <button type="button" class="filter-pill ${sessionsFilter === 'all' ? 'active' : ''}" data-sessions-filter="all" aria-pressed="${sessionsFilter === 'all' ? 'true' : 'false'}" onclick="setSessionsFilter('all')">
                             <span>${escapeHtml(tr('sessions_filter_all', 'All'))}</span>
-                            <span class="filter-pill-count">${totalCount}</span>
+                            <span class="filter-pill-count">${Math.max(sessionsTotal, totalCount)}</span>
                         </button>
                         <button type="button" class="filter-pill ${sessionsFilter === 'browser' ? 'active' : ''}" data-sessions-filter="browser" aria-pressed="${sessionsFilter === 'browser' ? 'true' : 'false'}" onclick="setSessionsFilter('browser')">
                             <span>${escapeHtml(tr('sessions_filter_browser', 'Browser Sessions'))}</span>
@@ -4993,7 +5595,7 @@
                 return;
             }
 
-            const cardsHtml = filtered.map(session => {
+            const cardsHtml = [...filtered].sort((a, b) => (b.id === currentSessionID ? 1 : 0) - (a.id === currentSessionID ? 1 : 0)).map(session => {
                 const isCurrent = session.id === currentSessionID;
                 const parsedUA = window.GilosUI.parseUserAgent(session.device_info);
                 const devIcon = window.GilosUI.getDeviceIconSvg(parsedUA.deviceType, 18);
@@ -5005,6 +5607,8 @@
                     : (parsedUA.shortLabel || tr('session_type_app', 'Connected app'));
                 const lastActive = window.GilosUI.formatRelativeTime(session.last_seen_at, T);
                 const exactSeen = window.GilosUI.formatExactTime(session.last_seen_at);
+                const signedInStr = session.created_at ? window.GilosUI.formatRelativeTime(session.created_at, T) : '';
+                const signedInExact = session.created_at ? window.GilosUI.formatExactTime(session.created_at) : '';
                 const expiresStr = window.GilosUI.formatExactTime(session.expires_at);
                 const scopeItems = (session.scopes || '').split(',').map(s => s.trim()).filter(Boolean);
 
@@ -5037,6 +5641,11 @@
                                 <span class="entity-label">${escapeHtml(tr('last_active', 'Last Active'))}</span>
                                 <span class="entity-val" title="${escapeHtml(exactSeen)}">${escapeHtml(lastActive)}</span>
                             </div>
+                            ${signedInStr ? `
+                            <div class="entity-row">
+                                <span class="entity-label">${escapeHtml(tr('signed_in_label', 'Signed in'))}</span>
+                                <span class="entity-val" title="${escapeHtml(signedInExact)}">${escapeHtml(signedInStr)}</span>
+                            </div>` : ''}
                             <div class="entity-row">
                                 <span class="entity-label">${escapeHtml(tr('session_expires', 'Expires'))}</span>
                                 <span class="entity-val">${escapeHtml(expiresStr)}</span>
@@ -5072,7 +5681,8 @@
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonText: tr('terminate', 'Terminate'),
-                cancelButtonText: tr('cancel', 'Cancel')
+                cancelButtonText: tr('cancel', 'Cancel'),
+                customClass: { confirmButton: 'swal2-confirm--danger' }
             });
             if (!conf.isConfirmed) return;
             if (btn && window.GilosUI) window.GilosUI.setButtonLoading(btn, true, tr('loading', 'Loading...'));
@@ -5097,7 +5707,8 @@
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonText: tr('terminate_all_others', 'Terminate all others'),
-                cancelButtonText: tr('cancel', 'Cancel')
+                cancelButtonText: tr('cancel', 'Cancel'),
+                customClass: { confirmButton: 'swal2-confirm--danger' }
             });
             if (!conf.isConfirmed) return;
             if (btn && window.GilosUI) window.GilosUI.setButtonLoading(btn, true, tr('loading', 'Loading...'));
@@ -5167,7 +5778,9 @@
 
         async function loadClients() {
             const container = document.getElementById('clients-content');
-            container.innerHTML = `<div class="cards-grid"><div class="skeleton" style="height:240px;border-radius:var(--radius-lg);"></div><div class="skeleton" style="height:240px;border-radius:var(--radius-lg);"></div></div>`;
+            if (!container.querySelector('.cards-grid') && allClients.length === 0) {
+                container.innerHTML = `<div class="cards-grid"><div class="skeleton" style="height:240px;border-radius:var(--radius-lg);"></div><div class="skeleton" style="height:240px;border-radius:var(--radius-lg);"></div></div>`;
+            }
             try {
                 const response = await fetch('/clients');
                 if (response.status === 401) { redirectOnSessionExpiry(); return; }
@@ -5175,6 +5788,7 @@
                 const result = await parseJSONSafe(response, tr('failed_load_clients', 'Failed to load clients.'));
                 const rawList = Array.isArray(result) ? result : (Array.isArray(result && result.data) ? result.data : []);
                 allClients = rawList.map(normalizeClient).filter(Boolean);
+                updateRailBadge('rail-badge-clients', allClients.length);
                 renderClientsGrid();
             } catch (err) {
                 container.innerHTML = `<div class="empty-state"><p>${escapeHtml(tr('failed_load_clients', 'Failed to load clients.'))}</p><button type="button" class="btn btn-secondary btn-sm" onclick="loadClients()">${escapeHtml(tr('refresh_list', 'Refresh'))}</button></div>`;
@@ -5319,12 +5933,13 @@
                             <div class="field" style="gap:5px;">
                                 <span class="entity-label">${escapeHtml(tr('redirect_uris', 'Redirect URIs'))}</span>
                                 <div class="uri-list">
-                                    ${uris.map(u => `
+                                    ${(expandedClientURIs[c.id] ? uris : uris.slice(0, 3)).map(u => `
                                         <button type="button" class="uri-item" data-uri="${escapeHtml(u)}" onclick="copyToClipboard(this.dataset.uri, this)" title="${escapeHtml(tr('copy_uri', 'Click to copy URI'))}: ${escapeHtml(u)}">
                                             <span class="uri-item-text">${escapeHtml(u)}</span>
                                             ${window.GilosUI.icon('copy', { size: 12, className: 'uri-item-copy-icon' })}
                                         </button>`).join('')}
                                 </div>
+                                ${uris.length > 3 ? `<button type="button" class="uri-toggle-btn" onclick="toggleClientURIs(${Number(c.id)})">${escapeHtml(expandedClientURIs[c.id] ? tr('show_fewer_uris', 'Show fewer') : tr('show_all_uris', 'Show all (%d)').replace('%d', uris.length))}</button>` : ''}
                             </div>
 
                             <div class="field" style="gap:5px;">
@@ -5398,7 +6013,58 @@
             row.remove();
         }
 
-        function addURIRow(value = '') {
+        function toggleClientURIs(clientId) {
+            expandedClientURIs[clientId] = !expandedClientURIs[clientId];
+            renderClientsCards();
+        }
+
+        function validateRedirectURIClientSide(raw) {
+            const val = (raw || '').trim();
+            if (!val) return false;
+            if (/[,#\s]/.test(val)) return false;
+            try {
+                const u = new URL(val);
+                if (u.username || u.password) return false;
+                const scheme = u.protocol.replace(/:$/, '').toLowerCase();
+                if (['javascript', 'data', 'vbscript', 'file', 'blob', 'about'].includes(scheme)) return false;
+                if (scheme === 'https') return Boolean(u.hostname);
+                if (scheme === 'http') {
+                    const h = u.hostname.toLowerCase();
+                    return h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || h === '::1';
+                }
+                return /^[a-z][a-z0-9+.-]*$/.test(scheme);
+            } catch (_) {
+                return false;
+            }
+        }
+
+        function showClientModalError(msg) {
+            const errEl = document.getElementById('client-modal-error');
+            if (!errEl) return;
+            errEl.textContent = msg;
+            errEl.classList.add('is-visible');
+        }
+
+        function clearClientModalError() {
+            const errEl = document.getElementById('client-modal-error');
+            if (errEl) { errEl.textContent = ''; errEl.classList.remove('is-visible'); }
+        }
+
+        function syncURIValidationHint() {
+            const hint = document.getElementById('uri-validation-hint');
+            if (!hint) return;
+            const anyInvalid = Boolean(document.querySelector('#uri-rows-container .uri-input.is-invalid'));
+            if (anyInvalid) {
+                hint.textContent = tr('invalid_redirect_uri_hint', 'Enter valid absolute URIs (https://, http://localhost, or custom app schemes) with no fragments.');
+                hint.style.color = 'var(--danger-fg)';
+                hint.classList.remove('hidden');
+            } else {
+                hint.textContent = '';
+                hint.classList.add('hidden');
+            }
+        }
+
+        function addURIRow(value = '', focusNew = false) {
             const wrap = document.getElementById('uri-rows-container');
             const row = document.createElement('div');
             row.className = 'uri-row';
@@ -5408,7 +6074,31 @@
                     ${window.GilosUI.icon('dismiss', { size: 15 })}
                 </button>
             `;
+            const inp = row.querySelector('.uri-input');
+            if (inp) {
+                inp.addEventListener('input', () => {
+                    inp.classList.remove('is-invalid');
+                    clearClientModalError();
+                    syncURIValidationHint();
+                });
+                inp.addEventListener('blur', () => {
+                    const v = inp.value.trim();
+                    if (v && !validateRedirectURIClientSide(v)) {
+                        inp.classList.add('is-invalid');
+                    } else {
+                        inp.classList.remove('is-invalid');
+                    }
+                    syncURIValidationHint();
+                });
+                inp.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (inp.value.trim()) addURIRow('', true);
+                    }
+                });
+            }
             wrap.appendChild(row);
+            if (focusNew && inp) inp.focus();
         }
 
         function setRedirectURIs(uris) {
@@ -5497,6 +6187,9 @@
             form.reset();
             _editingClientType = '';
             resetClientLogoState();
+            clearClientModalError();
+            const uriHint = document.getElementById('uri-validation-hint');
+            if (uriHint) { uriHint.textContent = ''; uriHint.classList.add('hidden'); }
             document.getElementById('client-id').value = id ? String(id) : '';
             document.getElementById('modal-title').textContent = id ? tr('edit_client', 'Edit Client') : tr('create_new_client', 'Create New Client');
             populateClientScopeDescriptions();
@@ -5549,15 +6242,44 @@
 
         document.getElementById('client-form').addEventListener('submit', async (e) => {
             e.preventDefault();
+            clearClientModalError();
             const id = document.getElementById('client-id').value;
             const nameVal = document.getElementById('name').value.trim();
             const typeVal = document.getElementById('type').value;
+            const uriInputs = Array.from(document.querySelectorAll('#uri-rows-container .uri-input'));
+            uriInputs.forEach(inp => inp.classList.remove('is-invalid'));
             const uris = collectRedirectURIs();
             const checkedScopes = ValidScopes.filter(s => document.getElementById('scope-' + s)?.checked);
 
-            if (!nameVal) { window.GilosUI.toast(tr('enter_client_name', 'Please enter an application name.'), 'warning'); return; }
-            if (uris.length === 0) { window.GilosUI.toast(tr('enter_redirect_uri_err', 'Please enter at least one valid Redirect URI.'), 'warning'); return; }
-            if (checkedScopes.length === 0) { window.GilosUI.toast(tr('select_scope_err', 'Please select at least one scope.'), 'warning'); return; }
+            if (!nameVal) {
+                showClientModalError(tr('enter_client_name', 'Please enter an application name.'));
+                document.getElementById('name')?.focus();
+                return;
+            }
+            if (uris.length === 0) {
+                if (uriInputs[0]) uriInputs[0].classList.add('is-invalid');
+                showClientModalError(tr('enter_redirect_uri_err', 'Please enter at least one valid Redirect URI.'));
+                uriInputs[0]?.focus();
+                return;
+            }
+            let firstInvalidUriInput = null;
+            uriInputs.forEach(inp => {
+                const v = inp.value.trim();
+                if (v && !validateRedirectURIClientSide(v)) {
+                    inp.classList.add('is-invalid');
+                    if (!firstInvalidUriInput) firstInvalidUriInput = inp;
+                }
+            });
+            syncURIValidationHint();
+            if (firstInvalidUriInput) {
+                showClientModalError(tr('invalid_redirect_uri_hint', 'Enter valid absolute URIs (https://, http://localhost, or custom app schemes) with no fragments.'));
+                firstInvalidUriInput.focus();
+                return;
+            }
+            if (checkedScopes.length === 0) {
+                showClientModalError(tr('select_scope_err', 'Please select at least one scope.'));
+                return;
+            }
 
             if (id && _editingClientType === 'confidential' && typeVal === 'public') {
                 const conf = await Swal.fire({
@@ -5566,7 +6288,8 @@
                     icon: 'warning',
                     showCancelButton: true,
                     confirmButtonText: tr('confirm', 'Confirm'),
-                    cancelButtonText: tr('cancel', 'Cancel')
+                    cancelButtonText: tr('cancel', 'Cancel'),
+                    customClass: { confirmButton: 'swal2-confirm--danger' }
                 });
                 if (!conf.isConfirmed) return;
             }
@@ -5626,7 +6349,7 @@
                     });
                 }
             } catch (err) {
-                window.GilosUI.toast(err.message, 'error');
+                showClientModalError(err.message);
             } finally {
                 window.GilosUI.setButtonLoading(btn, false);
             }
@@ -5641,7 +6364,8 @@
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonText: tr('confirm_delete_btn', 'Yes, delete'),
-                cancelButtonText: tr('cancel', 'Cancel')
+                cancelButtonText: tr('cancel', 'Cancel'),
+                customClass: { confirmButton: 'swal2-confirm--danger' }
             });
             if (!conf.isConfirmed) return;
             if (btn && window.GilosUI) window.GilosUI.setButtonLoading(btn, true, tr('loading', 'Loading...'));
@@ -5668,7 +6392,8 @@
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonText: tr('rotate_secret_confirm_btn', 'Rotate secret'),
-                cancelButtonText: tr('cancel', 'Cancel')
+                cancelButtonText: tr('cancel', 'Cancel'),
+                customClass: { confirmButton: 'swal2-confirm--danger' }
             });
             if (!conf.isConfirmed) return;
             if (btn && window.GilosUI) window.GilosUI.setButtonLoading(btn, true, tr('loading', 'Loading...'));
@@ -5693,9 +6418,11 @@
         }
 
         let secretCopiedBeforeClose = false;
+        let revealedClientId = '';
 
         function showSecretRevealModal({ secret, clientName, clientId, secretPrefix }) {
             secretCopiedBeforeClose = false;
+            revealedClientId = String(clientId || '');
             document.getElementById('secret-reveal-client-name').textContent = `${clientName} (#${clientId})`;
             document.getElementById('revealed-secret-value').textContent = secret;
             document.getElementById('secret-reveal-meta').textContent = secretPrefix ? `${tr('secret_prefix', 'Prefix')}: ${secretPrefix}` : '';
@@ -5704,6 +6431,11 @@
                 envEl.textContent = `GILOS_ISSUER=${window.location.origin}\nGILOS_CLIENT_ID=${clientId}\nGILOS_CLIENT_SECRET=${secret}`;
             }
             showModal('secret-reveal-modal');
+        }
+
+        async function copyRevealedClientID() {
+            if (!revealedClientId) return;
+            await copyToClipboard(revealedClientId, document.getElementById('copy-secret-client-id-btn'), tr('client_id_copied_msg', 'Client ID copied!'));
         }
 
         async function closeSecretRevealModal(force = false) {
@@ -5716,13 +6448,15 @@
                     icon: 'warning',
                     showCancelButton: true,
                     confirmButtonText: tr('close_anyway', 'Close anyway'),
-                    cancelButtonText: tr('go_back_copy', 'Go back & copy')
+                    cancelButtonText: tr('go_back_copy', 'Go back & copy'),
+                    customClass: { confirmButton: 'swal2-confirm--danger' }
                 });
                 if (!conf.isConfirmed) return;
             }
             if (secretEl) secretEl.textContent = '';
             const envEl = document.getElementById('revealed-env-snippet');
             if (envEl) envEl.textContent = '';
+            revealedClientId = '';
             secretCopiedBeforeClose = false;
             hideModal('secret-reveal-modal');
         }
@@ -5868,6 +6602,18 @@
             return { blob: jpgBlob, filename: preferPNG ? 'logo.jpg' : 'avatar.jpg' };
         }
 
+        function cropZoom(delta) {
+            if (cropper && typeof cropper.zoom === 'function') cropper.zoom(delta);
+        }
+
+        function cropRotate(deg) {
+            if (cropper && typeof cropper.rotate === 'function') cropper.rotate(deg);
+        }
+
+        function cropReset() {
+            if (cropper && typeof cropper.reset === 'function') cropper.reset();
+        }
+
         async function saveCroppedIcon() {
             if (!cropper) return;
             const btn = document.getElementById('crop-save-btn');
@@ -5893,13 +6639,25 @@
                     return;
                 }
 
-                const canvas = cropper.getCroppedCanvas({ width: 400, height: 400 });
-                const { blob } = await exportCroppedBlob(
-                    canvas,
-                    false,
-                    100 * 1024,
-                    tr('file_too_large_avatar', 'Image exceeds 100 KB limit.')
-                );
+                let blob = null;
+                let lastErr = null;
+                for (const dim of [400, 320, 256]) {
+                    try {
+                        const canvas = cropper.getCroppedCanvas({ width: dim, height: dim, fillColor: '#ffffff' });
+                        const exported = await exportCroppedBlob(
+                            canvas,
+                            false,
+                            100 * 1024,
+                            tr('file_too_large_avatar', 'Image exceeds 100 KB limit.')
+                        );
+                        blob = exported.blob;
+                        break;
+                    } catch (err) {
+                        lastErr = err;
+                    }
+                }
+                if (!blob) throw (lastErr || new Error(tr('file_too_large_avatar', 'Image exceeds 100 KB limit.')));
+
                 const formData = new FormData();
                 formData.append('icon', blob, 'avatar.jpg');
                 const response = await fetch('/profile/icon', { method: 'POST', body: formData });
@@ -5907,7 +6665,7 @@
                 if (!data.success) throw new Error(data.error || tr('update_failed', 'Update failed'));
                 closeCropModal();
                 window.GilosUI.toast(tr('avatar_updated', 'Profile photo updated'), 'success');
-                loadAccount();
+                loadAccount(true);
             } catch (err) {
                 window.GilosUI.toast(err.message, 'error');
             } finally {
@@ -5921,7 +6679,27 @@
                 const response = await fetch('/profile/delete/status');
                 if (!response.ok) return;
                 const data = await parseJSONSafe(response, '');
+                if (currentUser && typeof currentUser === 'object') {
+                    currentUser.deletion_pending = Boolean(data && data.pending);
+                }
                 renderGlobalDeletionBanner(data);
+                const heroBadges = document.getElementById('hero-badges');
+                if (heroBadges) {
+                    let badge = document.getElementById('hero-deletion-badge');
+                    if (data && data.pending) {
+                        if (!badge) {
+                            badge = document.createElement('button');
+                            badge.type = 'button';
+                            badge.id = 'hero-deletion-badge';
+                            badge.className = 'badge badge-warning hero-badge-btn';
+                            badge.onclick = () => focusHomeField('section-danger');
+                            badge.textContent = tr('pending_deletion_badge', 'Deletion pending');
+                            heroBadges.prepend(badge);
+                        }
+                    } else if (badge) {
+                        badge.remove();
+                    }
+                }
                 const container = document.getElementById('deletion-status-container');
                 if (!container) return;
                 if (data.pending) renderDeletionPending(container, data);
@@ -5993,15 +6771,20 @@
 
         function onDeletionReasonChange(val) {
             const custom = document.getElementById('deletion-custom-reason');
-            if (custom) custom.classList.toggle('hidden', val !== 'other');
+            if (custom) {
+                custom.classList.toggle('hidden', val !== 'other');
+                if (val === 'other') custom.focus();
+            }
             validateDeleteInputs();
         }
 
         function validateDeleteInputs() {
             const reason = document.querySelector('input[name="deletion_reason"]:checked')?.value || '';
+            const customVal = (document.getElementById('deletion-custom-reason')?.value || '').trim();
+            const customOk = reason !== 'other' || customVal.length > 0;
             const u = document.getElementById('delete-username-confirm').value.trim().replace(/^@/, '');
             const id = document.getElementById('delete-id-confirm').value.trim().replace(/^#/, '');
-            const ok = Boolean(reason) && u === currentUser.username && id === String(currentUser.id);
+            const ok = Boolean(reason) && customOk && u === currentUser.username && id === String(currentUser.id);
             document.getElementById('perform-delete-btn').disabled = !ok;
         }
 
@@ -6009,6 +6792,11 @@
             const reason = document.querySelector('input[name="deletion_reason"]:checked')?.value || '';
             if (!reason) { window.GilosUI.toast(tr('delete_account_reason_required', 'Please select a reason.'), 'warning'); return; }
             const customReason = document.getElementById('deletion-custom-reason').value.trim();
+            if (reason === 'other' && !customReason) {
+                window.GilosUI.toast(tr('custom_reason_required_msg', 'Please describe your reason for deleting your account.'), 'warning');
+                document.getElementById('deletion-custom-reason')?.focus();
+                return;
+            }
 
             closeDeleteModal();
             const attemptDelete = async (pw) => {
@@ -6021,11 +6809,17 @@
                     const data = await parseJSONSafe(response, tr('failed_delete_account', 'Failed to delete account'));
                     if (!data.success) {
                         if (handlePasswordError(data, attemptDelete)) return;
+                        closePasswordModal(true);
+                        if (data.error === 'custom_reason_required') {
+                            throw new Error(tr('custom_reason_required_msg', 'Please describe your reason for deleting your account.'));
+                        }
                         throw new Error(data.error || tr('failed_delete_account', 'Failed to delete account'));
                     }
+                    closePasswordModal(true);
                     window.GilosUI.toast(tr('deletion_request_submitted', 'Deletion request submitted'), 'info');
                     loadDeletionStatus();
                 } catch (err) {
+                    closePasswordModal(true);
                     Swal.fire(tr('error', 'Error'), err.message, 'error');
                 }
             };
@@ -6053,11 +6847,14 @@
                     const data = await parseJSONSafe(response, tr('failed_cancel', 'Failed to cancel'));
                     if (!data.success) {
                         if (handlePasswordError(data, attemptCancel)) return;
+                        closePasswordModal(true);
                         throw new Error(data.error || tr('failed_cancel', 'Failed to cancel'));
                     }
+                    closePasswordModal(true);
                     window.GilosUI.toast(tr('deletion_cancelled_success', 'Account deletion cancelled.'), 'success');
                     loadDeletionStatus();
                 } catch (err) {
+                    closePasswordModal(true);
                     window.GilosUI.toast(err.message, 'error');
                 } finally {
                     if (btn && window.GilosUI) window.GilosUI.setButtonLoading(btn, false);
@@ -6076,11 +6873,7 @@
                 window.GilosUI.bindModalA11y(document.getElementById('totp-modal'), closeTOTPModal);
                 window.GilosUI.bindModalA11y(document.getElementById('password-modal'), () => closePasswordModal(false));
                 window.GilosUI.bindModalA11y(document.getElementById('secret-reveal-modal'), () => closeSecretRevealModal(false), { closeOnBackdrop: false, closeOnEscape: false });
-                window.GilosUI.bindModalA11y(document.getElementById('contact-verify-modal'), () => {
-                    Object.values(contactTimers).forEach(clearInterval);
-                    contactTimers = {};
-                    hideModal('contact-verify-modal');
-                });
+                window.GilosUI.bindModalA11y(document.getElementById('contact-verify-modal'), closeContactVerifyModal);
                 window.GilosUI.bindModalA11y(document.getElementById('crop-modal'), closeCropModal);
                 window.GilosUI.bindModalA11y(document.getElementById('delete-modal'), closeDeleteModal);
                 window.GilosUI.attachCapsLockWarning(
@@ -6157,6 +6950,7 @@
                 if (e.key === 'Escape') {
                     const dd = document.getElementById('account-dropdown');
                     if (dd && dd.classList.contains('show')) closeDropdown(true);
+                    closeAvatarMenu();
                     closeSettingsSearch();
                     return;
                 }
@@ -6369,6 +7163,14 @@
                         icon: 'warning',
                         keywords: 'delete remove close account danger grace period',
                         run: () => navigateToTabTarget('account', 'section-danger')
+                    },
+                    {
+                        title: tr('logout', 'Sign out'),
+                        desc: tr('session', 'Session'),
+                        group: tr('setting_group_account', 'Account'),
+                        icon: 'sign-out',
+                        keywords: 'logout sign out exit end session',
+                        run: () => logout()
                     }
                 ];
             }
@@ -6399,7 +7201,7 @@
                 const allItems = getSearchItems();
                 currentMatches = q
                     ? allItems.filter(it => `${it.title} ${it.desc} ${it.group} ${it.keywords}`.toLowerCase().includes(q))
-                    : allItems.slice(0, 8);
+                    : allItems;
 
                 selectedIdx = currentMatches.length ? 0 : -1;
 

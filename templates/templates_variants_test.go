@@ -265,6 +265,21 @@ func TestRenderedHTMLHeadStructureAndOAuthAvatar(t *testing.T) {
 			if !strings.Contains(out, "client-logo-preview") || !strings.Contains(out, "client-icon-file") || !strings.Contains(out, "openCropModalForFile") {
 				t.Errorf("home.html missing client logo upload controls")
 			}
+			for _, requiredHook := range []string{
+				"avatar-menu",
+				"removeProfileAvatar",
+				"copyRevealedClientID",
+				"closeContactVerifyModal",
+				"cropZoom",
+				"validateRedirectURIClientSide",
+				"prefetchRailCounts",
+				"updateRailBadge",
+				"rail-signout-btn",
+			} {
+				if !strings.Contains(out, requiredHook) {
+					t.Errorf("home.html missing cabinet enhancement hook %q", requiredHook)
+				}
+			}
 		}
 		if strings.Contains(out, "Source Code v1.0.0") || strings.Contains(out, "sidebar-version") {
 			t.Errorf("%s should not visibly render app version in footer or docs sidebar", name)

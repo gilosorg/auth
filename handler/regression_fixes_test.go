@@ -732,3 +732,98 @@ func TestRegressionClientIconLifecycleAndEdgeCases(t *testing.T) {
 		t.Fatalf("expected purged owner's client logo %s deleted from storage, got %d", logoURL4, afterPurge.Code)
 	}
 }
+
+func TestRegressionProfileIconDeleteCleansStorageAndChecksAuth(t *testing.T) {
+	env := setupHandlerTestEnv(t)
+	user := createTestUser(t, "avatardel1", "ValidPass123!", "active")
+	cookie, csrfToken, _ := createNativeSessionCookie(t, user.ID)
+
+	// Unauthenticated request rejected
+	unauthRec := httptest.NewRecorder()
+	env.mux.ServeHTTP(unauthRec, httptest.NewRequest(http.MethodDelete, "/profile/icon", nil))
+	if unauthRec.Code != http.StatusUnauthorized {
+		t.Fatalf("unauthenticated DELETE /profile/icon = %d, want 401", unauthRec.Code)
+	}
+
+	// Wrong HTTP method returns 405
+	methodRec := httptest.NewRecorder()
+	IconDeleteHandler(methodRec, httptest.NewRequest(http.MethodGet, "/profile/icon/delete", nil))
+	if methodRec.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("GET IconDeleteHandler = %d, want 405", methodRec.Code)
+	}
+
+	// Upload avatar then remove via POST /profile/icon/delete
+	upReq1, _ := makeMultipartAvatarRequest(t, "/profile/icon", makeSampleJPEG(t, 40))
+	upReq1.AddCookie(cookie)
+	upReq1.Header.Set("X-CSRF-Token", csrfToken)
+	upRec1 := httptest.NewRecorder()
+	env.mux.ServeHTTP(upRec1, upReq1)
+	if upRec1.Code != http.StatusOK {
+		t.Fatalf("POST /profile/icon upload 1 = %d: %s", upRec1.Code, upRec1.Body.String())
+	}
+	var res1 map[string]interface{}
+	_ = json.Unmarshal(upRec1.Body.Bytes(), &res1)
+	iconURL1, _ := res1["icon_url"].(string)
+	if iconURL1 == "" {
+		t.Fatalf("expected non-empty icon_url")
+	}
+
+	delPostReq := httptest.NewRequest(http.MethodPost, "/profile/icon/delete", nil)
+	delPostReq.AddCookie(cookie)
+	delPostReq.Header.Set("X-CSRF-Token", csrfToken)
+	delPostRec := httptest.NewRecorder()
+	env.mux.ServeHTTP(delPostRec, delPostReq)
+	if delPostRec.Code != http.StatusOK {
+		t.Fatalf("POST /profile/icon/delete = %d, want 200: %s", delPostRec.Code, delPostRec.Body.String())
+	}
+
+	var refreshed database.User
+	if err := database.DB.First(&refreshed, user.ID).Error; err != nil {
+		t.Fatalf("reload user: %v", err)
+	}
+	if refreshed.Icon != "" {
+		t.Fatalf("expected User.Icon cleared, got %q", refreshed.Icon)
+	}
+	afterPostDel := httptest.NewRecorder()
+	env.mux.ServeHTTP(afterPostDel, httptest.NewRequest(http.MethodGet, iconURL1, nil))
+	if afterPostDel.Code != http.StatusNotFound {
+		t.Fatalf("expected deleted avatar %s removed from storage, got %d", iconURL1, afterPostDel.Code)
+	}
+
+	// Upload again then remove via DELETE /profile/icon
+	upReq2, _ := makeMultipartAvatarRequest(t, "/profile/icon", makeSampleJPEG(t, 44))
+	upReq2.AddCookie(cookie)
+	upReq2.Header.Set("X-CSRF-Token", csrfToken)
+	upRec2 := httptest.NewRecorder()
+	env.mux.ServeHTTP(upRec2, upReq2)
+	if upRec2.Code != http.StatusOK {
+		t.Fatalf("POST /profile/icon upload 2 = %d: %s", upRec2.Code, upRec2.Body.String())
+	}
+	var res2 map[string]interface{}
+	_ = json.Unmarshal(upRec2.Body.Bytes(), &res2)
+	iconURL2, _ := res2["icon_url"].(string)
+
+	delReq := httptest.NewRequest(http.MethodDelete, "/profile/icon", nil)
+	delReq.AddCookie(cookie)
+	delReq.Header.Set("X-CSRF-Token", csrfToken)
+	delRec := httptest.NewRecorder()
+	env.mux.ServeHTTP(delRec, delReq)
+	if delRec.Code != http.StatusOK {
+		t.Fatalf("DELETE /profile/icon = %d, want 200: %s", delRec.Code, delRec.Body.String())
+	}
+	afterDel := httptest.NewRecorder()
+	env.mux.ServeHTTP(afterDel, httptest.NewRequest(http.MethodGet, iconURL2, nil))
+	if afterDel.Code != http.StatusNotFound {
+		t.Fatalf("expected deleted avatar %s removed from storage, got %d", iconURL2, afterDel.Code)
+	}
+
+	// Idempotent delete when no avatar exists still succeeds
+	idemReq := httptest.NewRequest(http.MethodPost, "/profile/icon/delete", nil)
+	idemReq.AddCookie(cookie)
+	idemReq.Header.Set("X-CSRF-Token", csrfToken)
+	idemRec := httptest.NewRecorder()
+	env.mux.ServeHTTP(idemRec, idemReq)
+	if idemRec.Code != http.StatusOK {
+		t.Fatalf("idempotent POST /profile/icon/delete = %d, want 200: %s", idemRec.Code, idemRec.Body.String())
+	}
+}

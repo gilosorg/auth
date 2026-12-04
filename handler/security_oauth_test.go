@@ -140,6 +140,8 @@ func setupHandlerTestEnv(t *testing.T) *testEnv {
 	mux.HandleFunc("HEAD /media/{key...}", MediaHandler)
 	mux.HandleFunc("GET /profile", middleware.RequireCookieToken(ProfileHandler))
 	mux.HandleFunc("POST /profile/icon", middleware.RequireCookieToken(IconUpdateHandler))
+	mux.HandleFunc("DELETE /profile/icon", middleware.RequireCookieToken(IconDeleteHandler))
+	mux.HandleFunc("POST /profile/icon/delete", middleware.RequireCookieToken(IconDeleteHandler))
 	mux.HandleFunc("GET /profile/contact/pending", middleware.RequireCookieToken(ProfileContactPendingHandler))
 	mux.HandleFunc("GET /profile/delete/status", middleware.RequireCookieToken(DeletionStatusHandler))
 	mux.HandleFunc("GET /auth/check-user", CheckUserHandler)

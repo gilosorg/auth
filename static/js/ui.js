@@ -195,6 +195,9 @@
         function onCopied() {
             if (opts.triggerEl) {
                 var btn = opts.triggerEl;
+                if (btn._copyTimerId) {
+                    window.clearTimeout(btn._copyTimerId);
+                }
                 if (!btn.dataset.origHtml) {
                     btn.dataset.origHtml = btn.innerHTML;
                 }
@@ -202,11 +205,12 @@
                 if (opts.copiedHtml) {
                     btn.innerHTML = opts.copiedHtml;
                 }
-                window.setTimeout(function () {
+                btn._copyTimerId = window.setTimeout(function () {
                     btn.classList.remove('is-copied');
                     if (opts.copiedHtml && btn.dataset.origHtml) {
                         btn.innerHTML = btn.dataset.origHtml;
                     }
+                    btn._copyTimerId = null;
                 }, 1600);
             }
             if (!opts.silent) {
@@ -551,7 +555,9 @@
         tablistEl.dataset.gilosTablistBound = '1';
 
         tablistEl.addEventListener('keydown', function (e) {
-            if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(e.key) === -1) return;
+            var isVertical = tablistEl.getAttribute('aria-orientation') === 'vertical';
+            var allowedKeys = isVertical ? ['ArrowUp', 'ArrowDown', 'Home', 'End'] : ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+            if (allowedKeys.indexOf(e.key) === -1) return;
             var tabs = Array.prototype.slice.call(tablistEl.querySelectorAll('[role="tab"]:not([disabled])')).filter(function (tab) {
                 return !tab.hidden && tab.offsetParent !== null;
             });
@@ -565,8 +571,8 @@
             }
 
             var nextIndex = currentIndex;
-            if (e.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabs.length;
-            else if (e.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextIndex = (currentIndex + 1) % tabs.length;
+            else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
             else if (e.key === 'Home') nextIndex = 0;
             else if (e.key === 'End') nextIndex = tabs.length - 1;
 

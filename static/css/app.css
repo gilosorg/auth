@@ -1066,6 +1066,15 @@ input[type="radio"]:disabled {
     background: var(--primary-hover) !important;
 }
 
+.swal2-confirm.swal2-confirm--danger {
+    background: var(--danger-solid) !important;
+    color: #FFFFFF !important;
+}
+
+.swal2-confirm.swal2-confirm--danger:hover {
+    background: var(--danger-solid-hover) !important;
+}
+
 .swal2-cancel {
     background: var(--surface-elevated) !important;
     color: var(--text) !important;
@@ -1160,6 +1169,8 @@ input[type="radio"]:disabled {
     transition: background-color 0.12s ease !important;
 }
 
+.iti__country:hover,
+.iti__country.iti__active,
 .iti__country.iti__highlight {
     background: var(--surface-hover) !important;
 }

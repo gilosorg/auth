@@ -1247,6 +1247,34 @@ func IconUpdateHandler(w http.ResponseWriter, r *http.Request) {
 	utils.WriteJSONResponse(w, http.StatusOK, map[string]interface{}{"success": true, "icon_url": iconURL})
 }
 
+// IconDeleteHandler removes the user's profile avatar and cleans stored R2 objects.
+func IconDeleteHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost && r.Method != http.MethodDelete {
+		utils.WriteJSONResponse(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+
+	userID, err := middleware.GetUserID(r)
+	if err != nil {
+		utils.WriteJSONResponse(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+
+	var prevIcon string
+	if err := database.DB.Model(&database.User{}).Where("id = ?", userID).Select("icon").Scan(&prevIcon).Error; err != nil {
+		utils.WriteJSONResponse(w, http.StatusInternalServerError, map[string]string{"error": "failed to retrieve profile"})
+		return
+	}
+
+	if err := database.DB.Model(&database.User{}).Where("id = ?", userID).Update("icon", "").Error; err != nil {
+		utils.WriteJSONResponse(w, http.StatusInternalServerError, map[string]string{"error": "failed to remove profile photo"})
+		return
+	}
+
+	storage.CleanupUserAvatars(r.Context(), storage.Media, userID, "", prevIcon)
+	utils.WriteJSONResponse(w, http.StatusOK, map[string]bool{"success": true})
+}
+
 // TOTPGenerateHandler generates a provisional TOTP secret and returns QR code as base64.
 func TOTPGenerateHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
