@@ -142,7 +142,9 @@
         left: 0;
         right: 0;
         max-height: 360px;
+        max-height: min(360px, calc(100dvh - 76px));
         overflow-y: auto;
+        overscroll-behavior: contain;
         padding: 5px;
         background: var(--glass-surface-strong);
         backdrop-filter: var(--glass-backdrop);
@@ -328,6 +330,9 @@
         top: calc(100% + 6px);
         right: 0;
         min-width: 232px;
+        max-height: calc(100dvh - 72px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
         padding: 5px;
         background: var(--glass-surface-strong);
         backdrop-filter: var(--glass-backdrop);
@@ -689,6 +694,15 @@
         display: none;
     }
 
+    @media (min-width: 861px) {
+        .settings-rail {
+            max-height: calc(100dvh - 96px);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scrollbar-width: thin;
+        }
+    }
+
     @media (max-width: 860px) {
         .settings-rail {
             display: none;
@@ -874,6 +888,9 @@
         top: calc(100% + 6px);
         left: 0;
         min-width: 176px;
+        max-height: calc(100dvh - 120px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
         padding: 4px;
         background: var(--glass-surface-strong);
         backdrop-filter: var(--glass-backdrop);
@@ -1054,6 +1071,14 @@
         display: flex;
         flex-direction: column;
         gap: 16px;
+        scroll-margin-top: 96px;
+    }
+
+    .account-hero,
+    .console-card input,
+    .console-card select,
+    .console-card button {
+        scroll-margin-top: 96px;
     }
 
     .console-card--full {
@@ -2200,10 +2225,11 @@
         backdrop-filter: blur(8px);
         -webkit-backdrop-filter: blur(8px);
         display: none;
-        align-items: center;
+        align-items: stretch;
         justify-content: center;
         padding: 16px;
         overflow-y: auto;
+        overscroll-behavior: contain;
     }
 
     .modal.is-open {
@@ -2219,6 +2245,7 @@
     .modal-dialog {
         width: 100%;
         max-width: 500px;
+        margin: auto;
         background: var(--card-bg-solid);
         color: var(--text);
         border: 1px solid var(--card-border);
@@ -2226,9 +2253,18 @@
         box-shadow: var(--modal-shadow);
         overflow: hidden;
         max-height: calc(100vh - 32px);
+        max-height: calc(100dvh - 32px);
         display: flex;
         flex-direction: column;
         animation: gilosDialogIn 0.2s var(--ease-out);
+    }
+
+    .modal-dialog > form {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
     }
 
     .modal-dialog--wide {
@@ -2247,6 +2283,7 @@
         gap: 12px;
         padding: 20px 24px 16px;
         border-bottom: 1px solid var(--border-subtle);
+        flex-shrink: 0;
     }
 
     .modal-header h2 {
@@ -2283,8 +2320,12 @@
     }
 
     .modal-body {
+        flex: 1 1 auto;
+        min-height: 0;
         padding: 20px 24px;
         overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
         display: flex;
         flex-direction: column;
         gap: 16px;
@@ -2298,6 +2339,7 @@
         padding: 16px 24px 20px;
         border-top: 1px solid var(--border-subtle);
         background: var(--surface-subtle);
+        flex-shrink: 0;
         flex-wrap: wrap;
     }
 
@@ -2355,7 +2397,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding: 11px 14px;
+        padding: 10px 12px;
         border: none;
         border-bottom: 1px solid var(--border-subtle);
         background: transparent;
@@ -2364,6 +2406,10 @@
 
     .scope-check-row:last-child {
         border-bottom: none;
+    }
+
+    .scope-check-row:has(input:checked) {
+        background: color-mix(in srgb, var(--accent) 5%, transparent);
     }
 
     .scope-check-row:hover {
@@ -2645,6 +2691,10 @@
         border-radius: 50%;
     }
 
+    #crop-modal.is-client-crop .cropper-view-box {
+        border-radius: var(--radius-lg);
+    }
+
     .cropper-line,
     .cropper-point {
         background-color: var(--accent);
@@ -2756,6 +2806,7 @@
             padding: 10px;
         }
         .modal-dialog {
+            max-height: calc(100vh - 20px);
             max-height: calc(100dvh - 20px);
         }
         .modal-header {
@@ -2980,7 +3031,10 @@
                     </div>
                     <div class="field">
                         <div class="field-head-row">
-                            <label>{{ index .T "client_scopes" }}</label>
+                            <div style="display:flex;align-items:center;gap:8px;">
+                                <label>{{ index .T "client_scopes" }}</label>
+                                <span class="badge badge-neutral tabular-nums" id="client-scope-count">0 / 0</span>
+                            </div>
                             <button type="button" class="btn btn-ghost btn-sm" onclick="applyStandardOIDCPreset()">{{ index .T "preset_standard_oidc" }}</button>
                         </div>
                         <div class="scope-check-list">
@@ -3266,6 +3320,9 @@
         let currentTab = 'account';
         let hasLoadedAccount = false;
         let checkupCollapsed = false;
+        try {
+            checkupCollapsed = localStorage.getItem('gilos_home_checkup_collapsed') === '1';
+        } catch (_) {}
         let sessionsPage = 1;
         let allSessions = [];
         let hasMoreSessions = true;
@@ -3323,10 +3380,20 @@
         function showModal(id) {
             const el = document.getElementById(id);
             if (!el) return;
+            if (typeof closeDropdown === 'function') closeDropdown();
+            if (typeof closeAvatarMenu === 'function') closeAvatarMenu();
+            if (typeof closeSettingsSearch === 'function') closeSettingsSearch();
             if (!el.classList.contains('is-open')) {
                 el._previousFocus = document.activeElement;
+                const openBefore = document.querySelectorAll('.modal.is-open').length;
+                el.style.zIndex = String(1000 + openBefore * 10);
+                el.scrollTop = 0;
+                el.querySelectorAll('.modal-body').forEach(bodyEl => { bodyEl.scrollTop = 0; });
             }
             el.classList.add('is-open');
+            if (window.GilosUI && typeof window.GilosUI.setScrollLocked === 'function') {
+                window.GilosUI.setScrollLocked(true);
+            }
         }
 
         function hideModal(id) {
@@ -3335,9 +3402,16 @@
             const prevFocus = el._previousFocus;
             el._previousFocus = null;
             el.classList.remove('is-open');
+            el.style.zIndex = '';
             const remaining = document.querySelectorAll('.modal.is-open');
-            if (remaining.length === 0 && prevFocus && prevFocus.isConnected !== false && typeof prevFocus.focus === 'function') {
-                prevFocus.focus({ preventScroll: true });
+            if (remaining.length === 0 && window.GilosUI && typeof window.GilosUI.setScrollLocked === 'function') {
+                window.GilosUI.setScrollLocked(false);
+            }
+            const topRemaining = remaining.length ? remaining[remaining.length - 1] : null;
+            if (prevFocus && prevFocus.isConnected !== false && typeof prevFocus.focus === 'function') {
+                if (!topRemaining || topRemaining.contains(prevFocus)) {
+                    prevFocus.focus({ preventScroll: true });
+                }
             }
         }
 
@@ -3774,13 +3848,23 @@
             const show = !menu.classList.contains('show');
             menu.classList.toggle('show', show);
             if (btn) btn.setAttribute('aria-expanded', show ? 'true' : 'false');
+            if (show && (!event || event.detail === 0)) {
+                const firstItem = menu.querySelector('[role="menuitem"]');
+                if (firstItem && typeof firstItem.focus === 'function') firstItem.focus();
+            }
         }
 
-        function closeAvatarMenu() {
+        function closeAvatarMenu(restoreFocus = false) {
             const menu = document.getElementById('avatar-menu');
             const btn = document.getElementById('avatar-edit-trigger');
+            const wasOpen = Boolean(menu && menu.classList.contains('show'));
             if (menu) menu.classList.remove('show');
-            if (btn) btn.setAttribute('aria-expanded', 'false');
+            if (btn) {
+                btn.setAttribute('aria-expanded', 'false');
+                if (restoreFocus && wasOpen && typeof btn.focus === 'function') {
+                    btn.focus({ preventScroll: true });
+                }
+            }
         }
 
         async function removeProfileAvatar() {
@@ -4644,11 +4728,11 @@
                             ? `${tr('email', 'Email')} & ${tr('phone', 'Phone')}`
                             : (removingEmail ? tr('email', 'Email') : tr('phone', 'Phone'));
                         const conf = await Swal.fire({
-                            title: tr('unlink_contact_confirm_title', 'Remove %s?').replace('%s', removedLabel),
-                            text: tr('unlink_contact_confirm_desc', 'Removing this contact will also turn off %s two-step sign-in verification.').replace('%s', removedLabel),
+                            title: tr('unlink_contact_confirm_title', 'Remove contact method?'),
+                            text: tr('unlink_contact_confirm_desc', 'Removing a linked contact may also disable two-step verification on that channel.'),
                             icon: 'warning',
                             showCancelButton: true,
-                            confirmButtonText: tr('unlink_contact_confirm_btn', 'Remove'),
+                            confirmButtonText: tr('unlink_contact_confirm_btn', 'Yes, remove'),
                             cancelButtonText: tr('cancel', 'Cancel'),
                             customClass: { confirmButton: 'swal2-confirm--danger' }
                         });
@@ -4750,6 +4834,9 @@
 
         function toggleSecurityCheckup() {
             checkupCollapsed = !checkupCollapsed;
+            try {
+                localStorage.setItem('gilos_home_checkup_collapsed', checkupCollapsed ? '1' : '0');
+            } catch (_) {}
             const box = document.getElementById('security-checkup-box');
             if (!box) return;
             box.classList.toggle('is-collapsed', checkupCollapsed);
@@ -5776,8 +5863,11 @@
             renderClientsCards();
         }
 
-        async function loadClients() {
+        async function loadClients(triggerBtn = null) {
             const container = document.getElementById('clients-content');
+            if (triggerBtn && window.GilosUI) {
+                window.GilosUI.setButtonLoading(triggerBtn, true, tr('loading', 'Loading...'));
+            }
             if (!container.querySelector('.cards-grid') && allClients.length === 0) {
                 container.innerHTML = `<div class="cards-grid"><div class="skeleton" style="height:240px;border-radius:var(--radius-lg);"></div><div class="skeleton" style="height:240px;border-radius:var(--radius-lg);"></div></div>`;
             }
@@ -5791,7 +5881,11 @@
                 updateRailBadge('rail-badge-clients', allClients.length);
                 renderClientsGrid();
             } catch (err) {
-                container.innerHTML = `<div class="empty-state"><p>${escapeHtml(tr('failed_load_clients', 'Failed to load clients.'))}</p><button type="button" class="btn btn-secondary btn-sm" onclick="loadClients()">${escapeHtml(tr('refresh_list', 'Refresh'))}</button></div>`;
+                container.innerHTML = `<div class="empty-state"><p>${escapeHtml(tr('failed_load_clients', 'Failed to load clients.'))}</p><button type="button" class="btn btn-secondary btn-sm" onclick="loadClients(this)">${escapeHtml(tr('refresh_list', 'Refresh'))}</button></div>`;
+            } finally {
+                if (triggerBtn && window.GilosUI && document.body.contains(triggerBtn)) {
+                    window.GilosUI.setButtonLoading(triggerBtn, false);
+                }
             }
         }
 
@@ -5804,6 +5898,7 @@
             const actionsEl = document.getElementById('settings-page-actions');
             if (actionsEl && currentTab === 'clients') {
                 actionsEl.innerHTML = `
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="loadClients(this)">${escapeHtml(tr('refresh_list', 'Refresh'))}</button>
                     <button type="button" class="btn btn-secondary btn-sm" onclick="copyDiscoveryURL(this)" title="/.well-known/openid-configuration">${escapeHtml(tr('discovery_endpoint', 'OIDC Discovery'))}</button>
                     <a href="/docs" class="btn btn-secondary btn-sm">${escapeHtml(tr('docs', 'Docs'))}</a>
                     <button type="button" class="btn btn-primary btn-sm" onclick="openModal()">+ ${escapeHtml(tr('new_client', 'New Client'))}</button>
@@ -5976,6 +6071,13 @@
                 : tr('client_type_public_hint', 'Best for SPAs, mobile apps, and CLI tools using PKCE (no client secret).');
         }
 
+        function syncClientScopeCount() {
+            const badgeEl = document.getElementById('client-scope-count');
+            if (!badgeEl) return;
+            const checkedCount = ValidScopes.filter(s => document.getElementById('scope-' + s)?.checked).length;
+            badgeEl.textContent = `${checkedCount} / ${ValidScopes.length}`;
+        }
+
         function applyStandardOIDCPreset() {
             const preset = ['openid', 'profile', 'email'];
             ValidScopes.forEach(s => {
@@ -5984,6 +6086,8 @@
                 sc.checked = preset.includes(s);
                 toggleRequired(sc, s);
             });
+            clearClientModalError();
+            syncClientScopeCount();
         }
 
         function populateClientScopeDescriptions() {
@@ -5996,9 +6100,12 @@
 
         function toggleRequired(scopeCheckbox, scopeName) {
             const req = document.getElementById('req-' + scopeName);
-            if (!req) return;
-            req.disabled = !scopeCheckbox.checked;
-            if (!scopeCheckbox.checked) req.checked = false;
+            if (req) {
+                req.disabled = !scopeCheckbox.checked;
+                if (!scopeCheckbox.checked) req.checked = false;
+            }
+            clearClientModalError();
+            syncClientScopeCount();
         }
 
         function removeURIRow(btn) {
@@ -6007,10 +6114,16 @@
             if (!wrap || !row) return;
             if (wrap.querySelectorAll('.uri-row').length <= 1) {
                 const inp = row.querySelector('input');
-                if (inp) { inp.value = ''; inp.focus(); }
-                return;
+                if (inp) {
+                    inp.value = '';
+                    inp.classList.remove('is-invalid');
+                    inp.focus();
+                }
+            } else {
+                row.remove();
             }
-            row.remove();
+            clearClientModalError();
+            syncURIValidationHint();
         }
 
         function toggleClientURIs(clientId) {
@@ -6098,7 +6211,12 @@
                 });
             }
             wrap.appendChild(row);
-            if (focusNew && inp) inp.focus();
+            if (focusNew && inp) {
+                if (typeof row.scrollIntoView === 'function') {
+                    row.scrollIntoView({ block: 'nearest' });
+                }
+                inp.focus();
+            }
         }
 
         function setRedirectURIs(uris) {
@@ -6232,7 +6350,10 @@
             }
             updateClientLogoPreview();
             updateClientTypeHint();
+            syncClientScopeCount();
             showModal('client-modal');
+            const nameInput = document.getElementById('name');
+            if (nameInput) setTimeout(() => nameInput.focus(), 50);
         }
 
         function closeModal() {
@@ -6535,6 +6656,10 @@
                 return;
             }
             cropTargetMode = mode === 'client' ? 'client' : 'user';
+            const cropModalEl = document.getElementById('crop-modal');
+            if (cropModalEl) {
+                cropModalEl.classList.toggle('is-client-crop', cropTargetMode === 'client');
+            }
             const reqEl = document.getElementById('crop-requirements');
             if (reqEl) {
                 reqEl.textContent = cropTargetMode === 'client'
@@ -6552,6 +6677,8 @@
                     img.onerror = null;
                     showModal('crop-modal');
                     setTimeout(() => {
+                        const saveBtn = document.getElementById('crop-save-btn');
+                        if (saveBtn) saveBtn.focus({ preventScroll: true });
                         if (cropper) cropper.destroy();
                         cropper = new Cropper(img, {
                             aspectRatio: 1,
@@ -6763,6 +6890,8 @@
                 .replace('%s', currentUser.username || '')
                 .replace('%d', currentUser.id || 0);
             showModal('delete-modal');
+            const firstRadio = document.querySelector('#deletion-reasons input[type="radio"]');
+            if (firstRadio) setTimeout(() => firstRadio.focus(), 50);
         }
 
         function closeDeleteModal() {
@@ -6923,34 +7052,40 @@
                 }
             });
 
+            function handleMenuKeydown(menuEl, e) {
+                if (!menuEl || !menuEl.classList.contains('show')) return;
+                const items = Array.from(menuEl.querySelectorAll('[role="menuitem"]'));
+                if (!items.length) return;
+                const idx = items.indexOf(document.activeElement);
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    items[(idx + 1 + items.length) % items.length].focus();
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    items[(idx - 1 + items.length) % items.length].focus();
+                } else if (e.key === 'Home') {
+                    e.preventDefault();
+                    items[0].focus();
+                } else if (e.key === 'End') {
+                    e.preventDefault();
+                    items[items.length - 1].focus();
+                }
+            }
+
             const accountDd = document.getElementById('account-dropdown');
             if (accountDd) {
-                accountDd.addEventListener('keydown', (e) => {
-                    if (!accountDd.classList.contains('show')) return;
-                    const items = Array.from(accountDd.querySelectorAll('[role="menuitem"]'));
-                    if (!items.length) return;
-                    const idx = items.indexOf(document.activeElement);
-                    if (e.key === 'ArrowDown') {
-                        e.preventDefault();
-                        items[(idx + 1 + items.length) % items.length].focus();
-                    } else if (e.key === 'ArrowUp') {
-                        e.preventDefault();
-                        items[(idx - 1 + items.length) % items.length].focus();
-                    } else if (e.key === 'Home') {
-                        e.preventDefault();
-                        items[0].focus();
-                    } else if (e.key === 'End') {
-                        e.preventDefault();
-                        items[items.length - 1].focus();
-                    }
-                });
+                accountDd.addEventListener('keydown', (e) => handleMenuKeydown(accountDd, e));
             }
 
             document.addEventListener('keydown', (e) => {
+                const activeMenu = e.target && typeof e.target.closest === 'function' ? e.target.closest('#avatar-menu') : null;
+                if (activeMenu) {
+                    handleMenuKeydown(activeMenu, e);
+                }
                 if (e.key === 'Escape') {
                     const dd = document.getElementById('account-dropdown');
                     if (dd && dd.classList.contains('show')) closeDropdown(true);
-                    closeAvatarMenu();
+                    closeAvatarMenu(true);
                     closeSettingsSearch();
                     return;
                 }
@@ -6958,6 +7093,8 @@
                     const searchInp = document.getElementById('settings-search-input');
                     if (searchInp && !document.querySelector('.modal.is-open')) {
                         e.preventDefault();
+                        closeDropdown();
+                        closeAvatarMenu();
                         searchInp.focus();
                         searchInp.select();
                     }
@@ -6973,6 +7110,8 @@
                             : document.getElementById('settings-search-input'));
                     if (searchEl) {
                         e.preventDefault();
+                        closeDropdown();
+                        closeAvatarMenu();
                         searchEl.focus();
                     }
                 }

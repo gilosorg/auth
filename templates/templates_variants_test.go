@@ -275,6 +275,11 @@ func TestRenderedHTMLHeadStructureAndOAuthAvatar(t *testing.T) {
 				"prefetchRailCounts",
 				"updateRailBadge",
 				"rail-signout-btn",
+				".modal-dialog > form",
+				"overscroll-behavior: contain",
+				"setScrollLocked",
+				"client-scope-count",
+				"is-client-crop",
 			} {
 				if !strings.Contains(out, requiredHook) {
 					t.Errorf("home.html missing cabinet enhancement hook %q", requiredHook)
@@ -308,6 +313,9 @@ func TestRenderedHTMLHeadStructureAndOAuthAvatar(t *testing.T) {
 
 	if cssRaw, err := os.ReadFile("static/css/app.css"); err == nil {
 		cssStr := string(cssRaw)
+		if !strings.Contains(cssStr, "gilos-scroll-locked") {
+			t.Errorf("static/css/app.css missing html.gilos-scroll-locked background scroll lock rule")
+		}
 		if idx := strings.Index(cssStr, ".app-ribbon {"); idx != -1 {
 			endIdx := strings.Index(cssStr[idx:], "}")
 			if endIdx != -1 && strings.Contains(cssStr[idx:idx+endIdx], "position: sticky") {

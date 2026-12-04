@@ -481,6 +481,21 @@
         });
     }
 
+    function setScrollLocked(locked) {
+        var root = document.documentElement;
+        if (!root) return;
+        if (locked) {
+            if (!root.classList.contains('gilos-scroll-locked')) {
+                var scrollbarGap = Math.max(0, (window.innerWidth || 0) - root.clientWidth);
+                root.style.setProperty('--gilos-scrollbar-gap', scrollbarGap + 'px');
+                root.classList.add('gilos-scroll-locked');
+            }
+        } else if (root.classList.contains('gilos-scroll-locked')) {
+            root.classList.remove('gilos-scroll-locked');
+            root.style.removeProperty('--gilos-scrollbar-gap');
+        }
+    }
+
     function bindModalA11y(modalEl, closeFn, options) {
         if (!modalEl || typeof closeFn !== 'function') return;
         if (modalEl.dataset && modalEl.dataset.a11yBound === '1') return;
@@ -741,6 +756,7 @@
         evaluatePassword: evaluatePassword,
         attachPasswordStrength: attachPasswordStrength,
         attachCapsLockWarning: attachCapsLockWarning,
+        setScrollLocked: setScrollLocked,
         bindModalA11y: bindModalA11y,
         bindTablistA11y: bindTablistA11y,
         bindOtpInputs: bindOtpInputs,

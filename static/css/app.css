@@ -262,6 +262,26 @@
     box-sizing: border-box;
 }
 
+html {
+    scroll-padding-top: 84px;
+}
+
+@media (max-width: 860px) {
+    html {
+        scroll-padding-top: 120px;
+    }
+}
+
+html.gilos-scroll-locked,
+html.gilos-scroll-locked body {
+    overflow: hidden !important;
+    overscroll-behavior: none;
+}
+
+html.gilos-scroll-locked body {
+    padding-right: var(--gilos-scrollbar-gap, 0px);
+}
+
 body {
     font-family: var(--font-sans);
     background-color: var(--surface-page);
@@ -1144,6 +1164,7 @@ input[type="radio"]:disabled {
     max-width: min(360px, calc(100vw - 32px));
     max-height: min(260px, 45dvh);
     overflow-x: hidden !important;
+    overscroll-behavior: contain;
     color: var(--text) !important;
     z-index: 9600 !important;
 }
