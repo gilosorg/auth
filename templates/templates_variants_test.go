@@ -294,6 +294,10 @@ func TestRenderedHTMLHeadStructureAndOAuthAvatar(t *testing.T) {
 				"mobile-badge-clients",
 				"client-edit-id-field",
 				"copyEditingClientID",
+				"username-discard-btn",
+				"password-discard-btn",
+				"email-status-msg",
+				"gilosTabIn",
 			} {
 				if !strings.Contains(out, requiredHook) {
 					t.Errorf("home.html missing cabinet enhancement hook %q", requiredHook)

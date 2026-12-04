@@ -842,6 +842,21 @@
         gap: 16px;
     }
 
+    .tab-content.is-entering {
+        animation: gilosTabIn 0.18s var(--ease-out);
+    }
+
+    @keyframes gilosTabIn {
+        from { opacity: 0; transform: translateY(4px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .tab-content.is-entering {
+            animation: none;
+        }
+    }
+
     /* Account Overview Hero (Windows 11 Settings Hero) */
     .account-hero {
         display: flex;
@@ -1422,6 +1437,14 @@
         background: var(--surface-elevated);
         border-bottom-color: var(--accent);
         box-shadow: inset 0 -1px 0 0 var(--accent);
+    }
+
+    .console-input.is-invalid,
+    .console-select.is-invalid,
+    .console-textarea.is-invalid {
+        border-color: var(--red-500);
+        border-bottom-color: var(--red-500);
+        box-shadow: inset 0 -1px 0 0 var(--red-500);
     }
 
     .input-adornment-right {
@@ -2487,6 +2510,12 @@
         color: var(--text-muted);
         cursor: pointer;
         flex-shrink: 0;
+        transition: opacity 0.14s ease;
+    }
+
+    .scope-check-req:has(input:disabled) {
+        opacity: 0.45;
+        cursor: not-allowed;
     }
 
     .security-checkup.is-collapsed .checkup-header {
@@ -2698,6 +2727,17 @@
         background: #141417;
         border-radius: var(--radius-lg);
         overflow: hidden;
+    }
+
+    #crop-modal.is-client-crop .crop-stage {
+        background-color: #1f2026;
+        background-image:
+            linear-gradient(45deg, rgba(255, 255, 255, 0.06) 25%, transparent 25%),
+            linear-gradient(-45deg, rgba(255, 255, 255, 0.06) 25%, transparent 25%),
+            linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.06) 75%),
+            linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.06) 75%);
+        background-size: 20px 20px;
+        background-position: 0 0, 0 10px, 10px -10px, -10px 0;
     }
 
     .crop-toolbar {
@@ -3590,7 +3630,16 @@
 
             ['account', 'sessions', 'clients'].forEach(t => {
                 const el = document.getElementById(`${t}-content`);
-                if (el) el.style.display = t === tabName ? 'flex' : 'none';
+                if (!el) return;
+                if (t === tabName) {
+                    el.style.display = 'flex';
+                    el.classList.remove('is-entering');
+                    void el.offsetWidth;
+                    el.classList.add('is-entering');
+                } else {
+                    el.style.display = 'none';
+                    el.classList.remove('is-entering');
+                }
             });
 
             syncSettingsPageHeader(tabName);
@@ -3658,8 +3707,8 @@
         function hasDirtyAccountForms() {
             const namesDirty = Boolean(document.getElementById('names-discard-btn') && !document.getElementById('names-discard-btn').classList.contains('hidden'));
             const contactDirty = Boolean(document.getElementById('contact-discard-btn') && !document.getElementById('contact-discard-btn').classList.contains('hidden'));
-            const usernameBtn = document.getElementById('username-update-btn');
-            const usernameDirty = Boolean(usernameBtn && !usernameBtn.disabled);
+            const usernameEl = document.getElementById('new-username');
+            const usernameDirty = Boolean(usernameEl && !usernameEl.disabled && usernameEl.value !== (currentUser.username || ''));
             const newPwEl = document.getElementById('new-password');
             const confirmPwEl = document.getElementById('confirm-new-password');
             const passwordDirty = Boolean((newPwEl && newPwEl.value) || (confirmPwEl && confirmPwEl.value));
@@ -4252,7 +4301,10 @@
                                     </h3>
                                     <p class="card-desc">${escapeHtml(tr('gilos_id_desc', 'Your unique username across all Gilos services.'))}</p>
                                 </div>
-                                <button type="submit" form="username-form" class="btn btn-primary btn-sm" id="username-update-btn" disabled>${escapeHtml(tr('update', 'Update'))}</button>
+                                <div class="card-head-actions">
+                                    <button type="button" class="btn btn-ghost btn-sm hidden" id="username-discard-btn">${escapeHtml(tr('discard_changes', 'Discard'))}</button>
+                                    <button type="submit" form="username-form" class="btn btn-primary btn-sm" id="username-update-btn" disabled>${escapeHtml(tr('update', 'Update'))}</button>
+                                </div>
                             </div>
                             <form id="username-form" style="display:flex;flex-direction:column;gap:12px;">
                                 <div class="field">
@@ -4302,6 +4354,7 @@
                                         ${user.email ? `<span class="badge ${user.email_verified ? 'badge-verified' : 'badge-unverified'}">${escapeHtml(user.email_verified ? tr('verified_badge', 'Verified') : tr('unverified_badge', 'Unverified'))}</span>` : `<span class="badge badge-neutral">${escapeHtml(tr('not_set', 'Not set'))}</span>`}
                                     </div>
                                     <input type="email" id="email" name="email" class="console-input" value="${escapeHtml(user.email || '')}" placeholder="name@example.com">
+                                    <span id="email-status-msg" class="field-status-note"></span>
                                 </div>
                                 <div class="field">
                                     <div class="field-head-row">
@@ -4403,7 +4456,10 @@
                                     </h3>
                                     <p class="card-desc">${escapeHtml(tr('password_section_desc', 'Choose a strong unique password. Updating it will sign out other browser sessions.'))}</p>
                                 </div>
-                                <button type="submit" form="password-form" class="btn btn-primary btn-sm" id="password-save-btn" disabled>${escapeHtml(tr('update', 'Update'))}</button>
+                                <div class="card-head-actions">
+                                    <button type="button" class="btn btn-ghost btn-sm hidden" id="password-discard-btn">${escapeHtml(tr('clear_input', 'Clear'))}</button>
+                                    <button type="submit" form="password-form" class="btn btn-primary btn-sm" id="password-save-btn" disabled>${escapeHtml(tr('update', 'Update'))}</button>
+                                </div>
                             </div>
                             <form id="password-form" class="form-grid">
                                 <div class="field">
@@ -4657,6 +4713,17 @@
             }
 
             const usernameForm = document.getElementById('username-form');
+            const usernameDiscardBtn = document.getElementById('username-discard-btn');
+            if (usernameDiscardBtn) {
+                usernameDiscardBtn.addEventListener('click', () => {
+                    const inp = document.getElementById('new-username');
+                    if (inp) {
+                        inp.value = currentUser.username || '';
+                        handleUsernameInput(inp);
+                        inp.focus();
+                    }
+                });
+            }
             if (usernameForm) {
                 usernameForm.addEventListener('submit', (e) => {
                     e.preventDefault();
@@ -4702,12 +4769,16 @@
             const confirmPw = document.getElementById('confirm-new-password');
             const matchEl = document.getElementById('home-pw-match');
             const pwBtn = document.getElementById('password-save-btn');
+            const pwDiscardBtn = document.getElementById('password-discard-btn');
             function checkHomeMatch() {
                 if (!newPw || !confirmPw || !matchEl) return;
                 const p = newPw.value;
                 const cp = confirmPw.value;
                 if (pwBtn) {
                     pwBtn.disabled = !(p.length >= 8 && p.length <= 72 && p === cp);
+                }
+                if (pwDiscardBtn) {
+                    pwDiscardBtn.classList.toggle('hidden', !(p || cp));
                 }
                 if (!cp) { matchEl.textContent = ''; matchEl.className = 'field-status-note'; return; }
                 if (p === cp) {
@@ -4717,6 +4788,16 @@
                     matchEl.textContent = tr('passwords_do_not_match', 'Passwords do not match');
                     matchEl.className = 'field-status-note is-err';
                 }
+            }
+            if (pwDiscardBtn) {
+                pwDiscardBtn.addEventListener('click', () => {
+                    if (newPw) newPw.value = '';
+                    if (confirmPw) confirmPw.value = '';
+                    if (matchEl) { matchEl.textContent = ''; matchEl.className = 'field-status-note'; }
+                    resetHomePwStrength();
+                    checkHomeMatch();
+                    if (newPw) newPw.focus();
+                });
             }
             if (newPw) newPw.addEventListener('input', checkHomeMatch);
             if (confirmPw) confirmPw.addEventListener('input', checkHomeMatch);
@@ -4795,6 +4876,24 @@
                     }
                     return normalizePhoneCompare(raw);
                 };
+                const emailMsgEl = document.getElementById('email-status-msg');
+                const isEmailValid = (val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+                const syncEmailHint = (showErr) => {
+                    if (!emailInput) return true;
+                    const v = emailInput.value.trim();
+                    const ok = isEmailValid(v);
+                    emailInput.classList.toggle('is-invalid', Boolean(showErr && !ok));
+                    if (emailMsgEl) {
+                        if (showErr && !ok) {
+                            emailMsgEl.textContent = tr('enter_valid_email', 'Please enter a valid email address.');
+                            emailMsgEl.className = 'field-status-note is-err';
+                        } else {
+                            emailMsgEl.textContent = '';
+                            emailMsgEl.className = 'field-status-note';
+                        }
+                    }
+                    return ok;
+                };
                 const syncContactDirty = () => {
                     const emailChanged = (emailInput ? emailInput.value.trim() : '') !== initialEmail;
                     const phoneChanged = getCurrentPhoneComparable() !== normalizePhoneCompare(initialPhone);
@@ -4802,7 +4901,13 @@
                     if (contactSaveBtn) contactSaveBtn.disabled = !isDirty;
                     if (contactDiscardBtn) contactDiscardBtn.classList.toggle('hidden', !isDirty);
                 };
-                if (emailInput) emailInput.addEventListener('input', syncContactDirty);
+                if (emailInput) {
+                    emailInput.addEventListener('input', () => {
+                        syncEmailHint(false);
+                        syncContactDirty();
+                    });
+                    emailInput.addEventListener('blur', () => syncEmailHint(true));
+                }
                 if (phoneInput) {
                     phoneInput.addEventListener('input', syncContactDirty);
                     phoneInput.addEventListener('countrychange', syncContactDirty);
@@ -4810,6 +4915,7 @@
                 if (contactDiscardBtn) {
                     contactDiscardBtn.addEventListener('click', () => {
                         if (emailInput) emailInput.value = initialEmail;
+                        syncEmailHint(false);
                         if (phoneInput) {
                             if (itiProfilePhone && typeof itiProfilePhone.setNumber === 'function') {
                                 if (initialPhone) itiProfilePhone.setNumber(initialPhone);
@@ -4828,6 +4934,11 @@
                 contactForm.addEventListener('submit', async (e) => {
                     e.preventDefault();
                     const emailVal = document.getElementById('email').value.trim();
+                    if (!syncEmailHint(true)) {
+                        window.GilosUI.toast(tr('enter_valid_email', 'Please enter a valid email address.'), 'warning');
+                        if (emailInput) emailInput.focus();
+                        return;
+                    }
                     let phoneVal = '';
                     const phoneEl = document.getElementById('phone');
                     if (itiProfilePhone) {
@@ -4983,13 +5094,18 @@
             const indicator = document.getElementById('username-indicator');
             const msgEl = document.getElementById('username-status-msg');
             const saveBtn = document.getElementById('username-update-btn');
+            const discardBtn = document.getElementById('username-discard-btn');
             const remaining = Math.max(0, 3 - (currentUser.username_changes_count || 0));
 
             clearTimeout(usernameTimer);
             if (remaining === 0) {
                 if (indicator) indicator.innerHTML = '';
                 if (saveBtn) saveBtn.disabled = true;
+                if (discardBtn) discardBtn.classList.add('hidden');
                 return;
+            }
+            if (discardBtn) {
+                discardBtn.classList.toggle('hidden', val === (currentUser.username || ''));
             }
             if (!val || val === currentUser.username) {
                 if (indicator) indicator.innerHTML = '';
@@ -6195,7 +6311,14 @@
         function updateClientTypeHint() {
             const typeEl = document.getElementById('type');
             const hintEl = document.getElementById('client-type-hint');
+            const clientIdVal = document.getElementById('client-id')?.value || '';
             if (!typeEl || !hintEl) return;
+            if (clientIdVal && _editingClientType === 'confidential' && typeEl.value === 'public') {
+                hintEl.textContent = tr('confirm_public_client_wipe', 'Switching from confidential to public permanently clears its secret. Continue?');
+                hintEl.style.color = 'var(--amber-700)';
+                return;
+            }
+            hintEl.style.color = '';
             hintEl.textContent = typeEl.value === 'confidential'
                 ? tr('client_type_confidential_hint', 'Best for backend servers that can securely store a client secret.')
                 : tr('client_type_public_hint', 'Best for SPAs, mobile apps, and CLI tools using PKCE (no client secret).');
@@ -6299,7 +6422,7 @@
             const anyInvalid = Boolean(document.querySelector('#uri-rows-container .uri-input.is-invalid'));
             if (anyInvalid) {
                 hint.textContent = tr('invalid_redirect_uri_hint', 'Enter valid absolute URIs (https://, http://localhost, or custom app schemes) with no fragments.');
-                hint.style.color = 'var(--danger-fg)';
+                hint.style.color = 'var(--red-600)';
                 hint.classList.remove('hidden');
             } else {
                 hint.textContent = '';
@@ -7553,6 +7676,11 @@
             input.addEventListener('input', renderMenu);
             input.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
+                    if (input.value) {
+                        input.value = '';
+                        renderMenu();
+                        return;
+                    }
                     closeSettingsSearch();
                     input.blur();
                     return;

@@ -344,6 +344,54 @@ select {
     outline-offset: 2px;
 }
 
+/* Fluent subtle scrollbars for scrollable panels & dialogs */
+.modal-body,
+.settings-search-menu,
+.settings-rail,
+.user-dropdown,
+.avatar-menu,
+.iti__country-list,
+.docs-sidebar,
+.jwt-part-pre {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+}
+
+.modal-body::-webkit-scrollbar,
+.settings-search-menu::-webkit-scrollbar,
+.settings-rail::-webkit-scrollbar,
+.user-dropdown::-webkit-scrollbar,
+.avatar-menu::-webkit-scrollbar,
+.iti__country-list::-webkit-scrollbar,
+.docs-sidebar::-webkit-scrollbar,
+.jwt-part-pre::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.modal-body::-webkit-scrollbar-thumb,
+.settings-search-menu::-webkit-scrollbar-thumb,
+.settings-rail::-webkit-scrollbar-thumb,
+.user-dropdown::-webkit-scrollbar-thumb,
+.avatar-menu::-webkit-scrollbar-thumb,
+.iti__country-list::-webkit-scrollbar-thumb,
+.docs-sidebar::-webkit-scrollbar-thumb,
+.jwt-part-pre::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 9999px;
+}
+
+.modal-body::-webkit-scrollbar-track,
+.settings-search-menu::-webkit-scrollbar-track,
+.settings-rail::-webkit-scrollbar-track,
+.user-dropdown::-webkit-scrollbar-track,
+.avatar-menu::-webkit-scrollbar-track,
+.iti__country-list::-webkit-scrollbar-track,
+.docs-sidebar::-webkit-scrollbar-track,
+.jwt-part-pre::-webkit-scrollbar-track {
+    background: transparent;
+}
+
 .hidden {
     display: none !important;
 }
