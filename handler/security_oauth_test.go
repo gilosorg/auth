@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
@@ -21,6 +22,7 @@ import (
 	"gilosauth/database"
 	"gilosauth/i18n"
 	"gilosauth/middleware"
+	"gilosauth/storage"
 	"gilosauth/templates"
 	"gilosauth/utils"
 
@@ -55,6 +57,9 @@ func setupHandlerTestEnv(t *testing.T) *testEnv {
 	origSecure := config.SecureCookies
 	origRSA := utils.RSAPrivateKey
 	origJWK := utils.JWK
+	origMedia := storage.Media
+	origCleanupMedia := database.CleanupUserMediaFunc
+	origR2PublicURL := config.R2PublicURL
 
 	config.DBPath = filepath.Join(t.TempDir(), "handler_test.db")
 	config.EncryptionKey = strings.Repeat("1a", 32)
@@ -64,6 +69,11 @@ func setupHandlerTestEnv(t *testing.T) *testEnv {
 	config.AppIDLabel = "Gilos Username"
 	config.SecureCookies = false
 	config.Version = "v1.0.0-test"
+	config.R2PublicURL = ""
+	storage.Media = storage.NewMemoryStore("")
+	database.CleanupUserMediaFunc = func(userID uint64, iconRef string) {
+		storage.CleanupUserAvatars(context.Background(), storage.Media, userID, "", iconRef)
+	}
 
 	if err := i18n.Init(); err != nil {
 		t.Fatalf("i18n.Init: %v", err)
@@ -112,6 +122,9 @@ func setupHandlerTestEnv(t *testing.T) *testEnv {
 		config.SecureCookies = origSecure
 		utils.RSAPrivateKey = origRSA
 		utils.JWK = origJWK
+		storage.Media = origMedia
+		database.CleanupUserMediaFunc = origCleanupMedia
+		config.R2PublicURL = origR2PublicURL
 		_ = os.Chdir(wd)
 	})
 
@@ -119,7 +132,10 @@ func setupHandlerTestEnv(t *testing.T) *testEnv {
 	mux.HandleFunc("GET /terms", TermsHandler(tmpls))
 	mux.HandleFunc("GET /privacy", PrivacyHandler(tmpls))
 	mux.HandleFunc("GET /home", middleware.RequireCookieToken(HomeHandler(tmpls)))
+	mux.HandleFunc("GET /media/{key...}", MediaHandler)
+	mux.HandleFunc("HEAD /media/{key...}", MediaHandler)
 	mux.HandleFunc("GET /profile", middleware.RequireCookieToken(ProfileHandler))
+	mux.HandleFunc("POST /profile/icon", middleware.RequireCookieToken(IconUpdateHandler))
 	mux.HandleFunc("GET /profile/contact/pending", middleware.RequireCookieToken(ProfileContactPendingHandler))
 	mux.HandleFunc("GET /profile/delete/status", middleware.RequireCookieToken(DeletionStatusHandler))
 	mux.HandleFunc("GET /auth/check-user", CheckUserHandler)

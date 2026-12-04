@@ -2,14 +2,11 @@ package utils
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"image"
 	"image/jpeg"
 	"io"
 	"math"
-	"os"
-	"path/filepath"
 	"strings"
 	"time"
 )
@@ -18,6 +15,16 @@ const (
 	maxAvatarBytes     = 100 * 1024
 	maxAvatarDimension = 2048
 )
+
+// AvatarProcessError distinguishes client validation failures from server/storage errors.
+type AvatarProcessError struct {
+	Message  string
+	Internal bool
+}
+
+func (e *AvatarProcessError) Error() string {
+	return e.Message
+}
 
 // NormalizePendingBlockKey converts a pending contact session value into the canonical
 // identifier key checked by IsBlocked/ApplyBlock.
@@ -62,41 +69,36 @@ func ParsePhoneInterface(v interface{}) uint64 {
 	}
 }
 
-// SaveValidatedAvatarJPEG reads, validates, and re-encodes an uploaded JPEG avatar
-// to strip metadata and reject malformed or oversized-dimension images before
-// writing it to iconDir under a unique filename.
-func SaveValidatedAvatarJPEG(r io.Reader, iconDir string, userID uint64) (string, error) {
+// ProcessAvatarJPEG reads, validates, and re-encodes an uploaded JPEG avatar in memory
+// to strip metadata and reject malformed or oversized images before object storage upload.
+func ProcessAvatarJPEG(r io.Reader, userID uint64) (string, []byte, error) {
 	raw, err := io.ReadAll(io.LimitReader(r, maxAvatarBytes+1))
 	if err != nil {
-		return "", errors.New("failed to read file")
+		return "", nil, &AvatarProcessError{Message: "failed to read file", Internal: true}
 	}
 	if len(raw) == 0 {
-		return "", errors.New("no file uploaded")
+		return "", nil, &AvatarProcessError{Message: "no file uploaded"}
 	}
 	if len(raw) > maxAvatarBytes {
-		return "", errors.New("file too large (max 100KB)")
+		return "", nil, &AvatarProcessError{Message: "file too large (max 100KB)"}
 	}
 
 	cfg, format, err := image.DecodeConfig(bytes.NewReader(raw))
 	if err != nil || format != "jpeg" {
-		return "", errors.New("only valid JPG images are allowed")
+		return "", nil, &AvatarProcessError{Message: "only valid JPG images are allowed"}
 	}
 	if cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width > maxAvatarDimension || cfg.Height > maxAvatarDimension {
-		return "", errors.New("image dimensions must be between 1x1 and 2048x2048")
+		return "", nil, &AvatarProcessError{Message: "image dimensions must be between 1x1 and 2048x2048"}
 	}
 
 	img, err := jpeg.Decode(bytes.NewReader(raw))
 	if err != nil {
-		return "", errors.New("invalid or corrupted JPG image")
+		return "", nil, &AvatarProcessError{Message: "invalid or corrupted JPG image"}
 	}
 
 	var encoded bytes.Buffer
 	if err := jpeg.Encode(&encoded, img, &jpeg.Options{Quality: 90}); err != nil {
-		return "", errors.New("failed to encode JPG image")
-	}
-
-	if err := os.MkdirAll(iconDir, 0755); err != nil {
-		return "", errors.New("failed to create storage directory")
+		return "", nil, &AvatarProcessError{Message: "failed to encode JPG image", Internal: true}
 	}
 
 	suffix, err := GenerateRandomString(4)
@@ -104,34 +106,5 @@ func SaveValidatedAvatarJPEG(r io.Reader, iconDir string, userID uint64) (string
 		suffix = fmt.Sprintf("%d", time.Now().UnixNano()%100000)
 	}
 	filename := fmt.Sprintf("%d_%d_%s.jpg", userID, time.Now().Unix(), suffix)
-	destPath := filepath.Join(iconDir, filename)
-
-	out, err := os.OpenFile(destPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
-	if err != nil {
-		return "", errors.New("failed to create file on disk")
-	}
-	if _, err := out.Write(encoded.Bytes()); err != nil {
-		_ = out.Close()
-		_ = os.Remove(destPath)
-		return "", errors.New("failed to save file")
-	}
-	if err := out.Close(); err != nil {
-		_ = os.Remove(destPath)
-		return "", errors.New("failed to finalize saved file")
-	}
-
-	return filename, nil
-}
-
-// CleanupOldAvatars removes old avatar files for userID while preserving keepFilename.
-func CleanupOldAvatars(iconDir string, userID uint64, keepFilename string) {
-	pattern := filepath.Join(iconDir, fmt.Sprintf("%d_*.jpg", userID))
-	oldFiles, _ := filepath.Glob(pattern)
-	keepPath := filepath.Join(iconDir, keepFilename)
-	for _, oldFile := range oldFiles {
-		if oldFile != keepPath {
-			_ = os.Remove(oldFile)
-		}
-	}
-	_ = os.Remove(filepath.Join(iconDir, fmt.Sprintf("%d.jpg", userID)))
+	return filename, encoded.Bytes(), nil
 }

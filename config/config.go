@@ -38,6 +38,16 @@ var (
 	ResendFromEmail string
 )
 
+// Object storage (Cloudflare R2 / S3-compatible)
+var (
+	R2AccountID       string
+	R2AccessKeyID     string
+	R2SecretAccessKey string
+	R2Bucket          string
+	R2Endpoint        string
+	R2PublicURL       string
+)
+
 // Server configuration
 var (
 	Port          string
@@ -78,6 +88,20 @@ func Init() {
 	// Email API (Resend)
 	ResendAPIKey = getEnv("RESEND_API_KEY", "")
 	ResendFromEmail = getEnv("RESEND_FROM_EMAIL", "")
+
+	// Object storage (Cloudflare R2 / S3-compatible)
+	R2AccountID = strings.TrimSpace(getEnv("R2_ACCOUNT_ID", ""))
+	R2AccessKeyID = strings.TrimSpace(getEnv("R2_ACCESS_KEY_ID", ""))
+	R2SecretAccessKey = strings.TrimSpace(getEnv("R2_SECRET_ACCESS_KEY", ""))
+	R2Bucket = strings.TrimSpace(getEnv("R2_BUCKET", getEnv("R2_BUCKET_NAME", "gilosauth")))
+	if R2Bucket == "" {
+		R2Bucket = "gilosauth"
+	}
+	R2PublicURL = strings.TrimRight(strings.TrimSpace(getEnv("R2_PUBLIC_URL", "")), "/")
+	R2Endpoint = strings.TrimRight(strings.TrimSpace(getEnv("R2_ENDPOINT", "")), "/")
+	if R2Endpoint == "" && R2AccountID != "" {
+		R2Endpoint = "https://" + R2AccountID + ".r2.cloudflarestorage.com"
+	}
 
 	// Server
 	Port = getEnv("PORT", "5001")

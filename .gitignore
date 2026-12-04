@@ -15,7 +15,6 @@ keys/
 
 # Runtime directories
 logs/
-media/
 
 # IDE
 .vscode/

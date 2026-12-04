@@ -3,12 +3,13 @@ package database
 import (
 	"fmt"
 	"log"
-	"os"
-	"path/filepath"
 	"time"
 
 	"gorm.io/gorm"
 )
+
+// CleanupUserMediaFunc removes any external media objects owned by a purged user.
+var CleanupUserMediaFunc func(userID uint64, iconRef string)
 
 // DeletionGracePeriod is the duration a deletion request remains pending before execution.
 const DeletionGracePeriod = 30 * 24 * time.Hour
@@ -143,7 +144,10 @@ func (r *AccountDeletionRequest) DaysRemaining() int {
 // PurgeUserData permanently deletes all data associated with a user inside a transaction.
 // This is the destructive operation that runs after the grace period expires.
 func PurgeUserData(db *gorm.DB, userID uint64) error {
+	var iconRef string
 	err := db.Transaction(func(tx *gorm.DB) error {
+		_ = tx.Model(&User{}).Where("id = ?", userID).Select("icon").Scan(&iconRef).Error
+
 		// 1. Delete all sessions belonging to this user
 		if err := tx.Where("user_id = ?", userID).Delete(&Session{}).Error; err != nil {
 			return fmt.Errorf("failed to delete user sessions: %w", err)
@@ -196,14 +200,10 @@ func PurgeUserData(db *gorm.DB, userID uint64) error {
 		return err
 	}
 
-	// Clean up user icon files on disk after database purge commits
-	iconDir := "./media/user/icon/"
-	pattern := filepath.Join(iconDir, fmt.Sprintf("%d_*.jpg", userID))
-	oldFiles, _ := filepath.Glob(pattern)
-	for _, f := range oldFiles {
-		os.Remove(f)
+	// Clean up user avatar objects from external storage after database purge commits
+	if CleanupUserMediaFunc != nil {
+		CleanupUserMediaFunc(userID, iconRef)
 	}
-	os.Remove(filepath.Join(iconDir, fmt.Sprintf("%d.jpg", userID)))
 
 	return nil
 }

@@ -9,6 +9,7 @@ import (
 	"gilosauth/handler/client"
 	"gilosauth/i18n"
 	"gilosauth/middleware"
+	"gilosauth/storage"
 	"gilosauth/templates"
 	"gilosauth/utils"
 	"log"
@@ -52,12 +53,21 @@ func main() {
 		log.Fatalf("Failed to initialize RSA keys: %v", err)
 	}
 
+	// Initialize Cloudflare R2 object storage for media assets
+	if err := storage.InitR2(); err != nil {
+		log.Fatalf("Failed to initialize R2 object storage: %v", err)
+	}
+	database.CleanupUserMediaFunc = func(userID uint64, iconRef string) {
+		storage.CleanupUserAvatars(context.Background(), storage.Media, userID, "", iconRef)
+	}
+
 	// Create a new ServeMux (supports method-based routing in Go 1.22+)
 	mux := http.NewServeMux()
 
 	// Serve static files (wrapped to disable directory listing and revalidate on deploy)
 	mux.Handle("GET /static/", http.StripPrefix("/static/", revalidateStatic(noDirectoryListing(http.FileServer(http.Dir("./static"))))))
-	mux.Handle("GET /media/", http.StripPrefix("/media/", noDirectoryListing(http.FileServer(http.Dir("./media")))))
+	mux.HandleFunc("GET /media/{key...}", handler.MediaHandler)
+	mux.HandleFunc("HEAD /media/{key...}", handler.MediaHandler)
 
 	// Register OIDC discovery and JWKS before static well-known handler
 	mux.HandleFunc("GET /.well-known/openid-configuration", handler.OIDCDiscoveryHandler)

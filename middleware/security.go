@@ -3,8 +3,21 @@ package middleware
 import (
 	"gilosauth/config"
 	"net/http"
+	"net/url"
 	"strings"
 )
+
+func buildImageSrcDirective() string {
+	base := "img-src 'self' data: blob: https://cdn.jsdelivr.net"
+	if config.R2PublicURL == "" {
+		return base + "; "
+	}
+	parsed, err := url.Parse(config.R2PublicURL)
+	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+		return base + "; "
+	}
+	return base + " " + parsed.Scheme + "://" + parsed.Host + "; "
+}
 
 // SecurityHeaders adds standard HTTP security headers to every response.
 // These protect against clickjacking, MIME-sniffing, XSS, and referrer leakage.
@@ -24,7 +37,7 @@ func SecurityHeaders(next http.Handler) http.Handler {
 			"default-src 'self'; "+
 				"script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; "+
 				"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; "+
-				"img-src 'self' data: blob: https://cdn.jsdelivr.net; "+
+				buildImageSrcDirective()+
 				"font-src 'self' https://fonts.gstatic.com; "+
 				"object-src 'none'; "+
 				"frame-ancestors 'none'; "+

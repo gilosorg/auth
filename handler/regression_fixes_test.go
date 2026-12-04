@@ -1,7 +1,13 @@
 package handler
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
+	"image"
+	"image/color"
+	"image/jpeg"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -13,6 +19,7 @@ import (
 	"gilosauth/database"
 	"gilosauth/handler/client"
 	"gilosauth/middleware"
+	"gilosauth/storage"
 	"gilosauth/utils"
 )
 
@@ -333,4 +340,185 @@ func TestRegressionAuthTargetAppNameAndOAuthTOTPResume(t *testing.T) {
 	if !strings.Contains(postRec.Body.String(), "const startOnTOTP = true;") {
 		t.Fatalf("POST /o/authorize failed TOTP should resume directly on Step 2 (startOnTOTP = true)")
 	}
+}
+
+func makeMultipartAvatarRequest(t *testing.T, path string, payload []byte) (*http.Request, string) {
+	t.Helper()
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	part, err := writer.CreateFormFile("icon", "avatar.jpg")
+	if err != nil {
+		t.Fatalf("CreateFormFile: %v", err)
+	}
+	if _, err := part.Write(payload); err != nil {
+		t.Fatalf("Write part: %v", err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatalf("Close writer: %v", err)
+	}
+	req := httptest.NewRequest(http.MethodPost, path, &body)
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+	return req, writer.FormDataContentType()
+}
+
+func makeSampleJPEG(t *testing.T, shade uint8) []byte {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, 12, 12))
+	for y := 0; y < 12; y++ {
+		for x := 0; x < 12; x++ {
+			img.Set(x, y, color.RGBA{R: shade, G: 120, B: 200, A: 255})
+		}
+	}
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: 85}); err != nil {
+		t.Fatalf("jpeg.Encode: %v", err)
+	}
+	return buf.Bytes()
+}
+
+func TestRegressionMediaR2UploadServeRotateAndPurge(t *testing.T) {
+	env := setupHandlerTestEnv(t)
+	user := createTestUser(t, "mediauser1", "ValidPass123!", "active")
+	cookie, csrfTok, _ := createNativeSessionCookie(t, user.ID)
+
+	// Reject non-JPEG avatar upload
+	badReq, _ := makeMultipartAvatarRequest(t, "/profile/icon", []byte("not-a-jpeg"))
+	badReq.AddCookie(cookie)
+	badReq.Header.Set("X-CSRF-Token", csrfTok)
+	badRec := httptest.NewRecorder()
+	env.mux.ServeHTTP(badRec, badReq)
+	if badRec.Code != http.StatusBadRequest {
+		t.Fatalf("POST /profile/icon invalid payload = %d, want 400: %s", badRec.Code, badRec.Body.String())
+	}
+
+	// Upload first avatar via session endpoint
+	req1, _ := makeMultipartAvatarRequest(t, "/profile/icon", makeSampleJPEG(t, 40))
+	req1.AddCookie(cookie)
+	req1.Header.Set("X-CSRF-Token", csrfTok)
+	rec1 := httptest.NewRecorder()
+	env.mux.ServeHTTP(rec1, req1)
+	if rec1.Code != http.StatusOK {
+		t.Fatalf("POST /profile/icon upload 1 = %d, want 200: %s", rec1.Code, rec1.Body.String())
+	}
+	var res1 map[string]interface{}
+	if err := json.Unmarshal(rec1.Body.Bytes(), &res1); err != nil {
+		t.Fatalf("unmarshal upload 1: %v", err)
+	}
+	iconURL1, _ := res1["icon_url"].(string)
+	if !strings.HasPrefix(iconURL1, "/media/user/icon/") {
+		t.Fatalf("unexpected icon_url %q", iconURL1)
+	}
+
+	// GET & HEAD & 304 & Range via /media/
+	getReq := httptest.NewRequest(http.MethodGet, iconURL1, nil)
+	getRec := httptest.NewRecorder()
+	env.mux.ServeHTTP(getRec, getReq)
+	if getRec.Code != http.StatusOK || getRec.Header().Get("Content-Type") != "image/jpeg" {
+		t.Fatalf("GET %s = %d (ct=%q), want 200 image/jpeg", iconURL1, getRec.Code, getRec.Header().Get("Content-Type"))
+	}
+	etag := getRec.Header().Get("ETag")
+	if etag == "" {
+		t.Fatalf("expected non-empty ETag from MediaHandler")
+	}
+
+	headReq := httptest.NewRequest(http.MethodHead, iconURL1, nil)
+	headRec := httptest.NewRecorder()
+	env.mux.ServeHTTP(headRec, headReq)
+	if headRec.Code != http.StatusOK || headRec.Body.Len() != 0 {
+		t.Fatalf("HEAD %s = %d body=%d, want 200 empty body", iconURL1, headRec.Code, headRec.Body.Len())
+	}
+
+	condReq := httptest.NewRequest(http.MethodGet, iconURL1, nil)
+	condReq.Header.Set("If-None-Match", etag)
+	condRec := httptest.NewRecorder()
+	env.mux.ServeHTTP(condRec, condReq)
+	if condRec.Code != http.StatusNotModified {
+		t.Fatalf("conditional GET If-None-Match = %d, want 304", condRec.Code)
+	}
+
+	rangeReq := httptest.NewRequest(http.MethodGet, iconURL1, nil)
+	rangeReq.Header.Set("Range", "bytes=0-15")
+	rangeRec := httptest.NewRecorder()
+	env.mux.ServeHTTP(rangeRec, rangeReq)
+	if rangeRec.Code != http.StatusPartialContent || rangeRec.Body.Len() != 16 {
+		t.Fatalf("ranged GET = %d len=%d, want 206 len=16", rangeRec.Code, rangeRec.Body.Len())
+	}
+
+	// Traversal and private paths must return 404
+	for _, badPath := range []string{"/media/user/icon/..%2F..%2Fsecret.jpg", "/media/private/backup.db", "/media/user/icon/missing.jpg"} {
+		rBad := httptest.NewRequest(http.MethodGet, badPath, nil)
+		wBad := httptest.NewRecorder()
+		env.mux.ServeHTTP(wBad, rBad)
+		if wBad.Code != http.StatusNotFound {
+			t.Fatalf("GET %s = %d, want 404", badPath, wBad.Code)
+		}
+	}
+	wTraversal := httptest.NewRecorder()
+	MediaHandler(wTraversal, httptest.NewRequest(http.MethodGet, "/media/../etc/passwd", nil))
+	if wTraversal.Code != http.StatusNotFound {
+		t.Fatalf("direct MediaHandler traversal = %d, want 404", wTraversal.Code)
+	}
+
+	// Rotate avatar via client Bearer API and ensure first object is removed from storage
+	c := database.Client{
+		Name:         "Avatar Client",
+		UserID:       user.ID,
+		Type:         "public",
+		RedirectURIs: "https://avatar.example.com/cb",
+		Scopes:       "openid,profile,user_manage_account",
+	}
+	if err := database.DB.Create(&c).Error; err != nil {
+		t.Fatalf("create client: %v", err)
+	}
+	accessToken, _ := issueAuthorizationCodeTokens(t, env.mux, cookie, csrfTok, c, "", "https://avatar.example.com/cb", "openid profile user_manage_account")
+
+	apiMux := http.NewServeMux()
+	apiMux.HandleFunc("POST /api/profile/icon", middleware.RequireAccessToken(middleware.RequireScope("user_manage_account", client.IconUpdateHandler)))
+	req2, _ := makeMultipartAvatarRequest(t, "/api/profile/icon", makeSampleJPEG(t, 200))
+	req2.Header.Set("Authorization", "Bearer "+accessToken)
+	rec2 := httptest.NewRecorder()
+	apiMux.ServeHTTP(rec2, req2)
+	if rec2.Code != http.StatusOK {
+		t.Fatalf("POST /api/profile/icon = %d, want 200: %s", rec2.Code, rec2.Body.String())
+	}
+	var res2 map[string]interface{}
+	_ = json.Unmarshal(rec2.Body.Bytes(), &res2)
+	iconURL2, _ := res2["icon_url"].(string)
+	if iconURL2 == "" || iconURL2 == iconURL1 {
+		t.Fatalf("expected rotated icon URL different from %q, got %q", iconURL1, iconURL2)
+	}
+
+	// Previous avatar must now be 404 in object storage
+	oldRec := httptest.NewRecorder()
+	env.mux.ServeHTTP(oldRec, httptest.NewRequest(http.MethodGet, iconURL1, nil))
+	if oldRec.Code != http.StatusNotFound {
+		t.Fatalf("old avatar %s still present after rotation: %d", iconURL1, oldRec.Code)
+	}
+
+	// PurgeUserData removes current user's avatar from storage
+	if err := database.PurgeUserData(database.DB, user.ID); err != nil {
+		t.Fatalf("PurgeUserData: %v", err)
+	}
+	purgedRec := httptest.NewRecorder()
+	env.mux.ServeHTTP(purgedRec, httptest.NewRequest(http.MethodGet, iconURL2, nil))
+	if purgedRec.Code != http.StatusNotFound {
+		t.Fatalf("avatar %s still present after user purge: %d", iconURL2, purgedRec.Code)
+	}
+
+	// Picture URL resolution & CSP img-src with custom R2 CDN URL
+	if got := ResolvePictureURL(iconURL2); got != "https://auth.example.com"+iconURL2 {
+		t.Fatalf("ResolvePictureURL relative = %q", got)
+	}
+	if got := ResolvePictureURL("https://cdn.gilos.org/user/icon/abc.jpg"); got != "https://cdn.gilos.org/user/icon/abc.jpg" {
+		t.Fatalf("ResolvePictureURL external = %q", got)
+	}
+	config.R2PublicURL = "https://cdn.gilos.org/assets"
+	cspRec := httptest.NewRecorder()
+	middleware.SecurityHeaders(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})).ServeHTTP(cspRec, httptest.NewRequest(http.MethodGet, "/", nil))
+	if csp := cspRec.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "https://cdn.gilos.org") {
+		t.Fatalf("CSP missing R2PublicURL origin: %q", csp)
+	}
+	_ = storage.ErrNotFound
 }

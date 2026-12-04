@@ -7,8 +7,6 @@ import (
 	"image/jpeg"
 	"image/png"
 	"math"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -97,9 +95,7 @@ func TestParsePhoneInterfaceAndNormalizePendingBlockKey(t *testing.T) {
 	}
 }
 
-func TestSaveValidatedAvatarJPEGAndCleanup(t *testing.T) {
-	iconDir := filepath.Join(t.TempDir(), "avatars")
-
+func TestProcessAvatarJPEG(t *testing.T) {
 	// Reject non-JPEG payload (PNG)
 	var pngBuf bytes.Buffer
 	smallImg := image.NewRGBA(image.Rect(0, 0, 16, 16))
@@ -111,17 +107,17 @@ func TestSaveValidatedAvatarJPEGAndCleanup(t *testing.T) {
 	if err := png.Encode(&pngBuf, smallImg); err != nil {
 		t.Fatalf("png.Encode: %v", err)
 	}
-	if _, err := SaveValidatedAvatarJPEG(&pngBuf, iconDir, 42); err == nil {
+	if _, _, err := ProcessAvatarJPEG(&pngBuf, 42); err == nil {
 		t.Fatalf("expected PNG upload to be rejected")
 	}
 
 	// Reject empty payload
-	if _, err := SaveValidatedAvatarJPEG(bytes.NewReader(nil), iconDir, 42); err == nil {
+	if _, _, err := ProcessAvatarJPEG(bytes.NewReader(nil), 42); err == nil {
 		t.Fatalf("expected empty upload to be rejected")
 	}
 
 	// Reject oversized byte payload (>100KB)
-	if _, err := SaveValidatedAvatarJPEG(bytes.NewReader(make([]byte, 100*1024+1)), iconDir, 42); err == nil {
+	if _, _, err := ProcessAvatarJPEG(bytes.NewReader(make([]byte, 100*1024+1)), 42); err == nil {
 		t.Fatalf("expected >100KB upload to be rejected")
 	}
 
@@ -131,7 +127,7 @@ func TestSaveValidatedAvatarJPEGAndCleanup(t *testing.T) {
 	if err := jpeg.Encode(&wideBuf, wideImg, &jpeg.Options{Quality: 50}); err != nil {
 		t.Fatalf("wide jpeg.Encode: %v", err)
 	}
-	if _, err := SaveValidatedAvatarJPEG(&wideBuf, iconDir, 42); err == nil {
+	if _, _, err := ProcessAvatarJPEG(&wideBuf, 42); err == nil {
 		t.Fatalf("expected >2048px JPEG to be rejected")
 	}
 
@@ -143,52 +139,22 @@ func TestSaveValidatedAvatarJPEGAndCleanup(t *testing.T) {
 	trailingMarker := []byte("APPENDED_METADATA_JUNK_SHOULD_BE_STRIPPED")
 	jpgBuf.Write(trailingMarker)
 
-	filename, err := SaveValidatedAvatarJPEG(&jpgBuf, iconDir, 42)
+	filename, savedBytes, err := ProcessAvatarJPEG(&jpgBuf, 42)
 	if err != nil {
-		t.Fatalf("SaveValidatedAvatarJPEG failed: %v", err)
+		t.Fatalf("ProcessAvatarJPEG failed: %v", err)
 	}
 	if !strings.HasPrefix(filename, "42_") || !strings.HasSuffix(filename, ".jpg") {
 		t.Fatalf("unexpected filename %q", filename)
-	}
-
-	savedBytes, err := os.ReadFile(filepath.Join(iconDir, filename))
-	if err != nil {
-		t.Fatalf("read saved avatar: %v", err)
 	}
 	if bytes.Contains(savedBytes, trailingMarker) {
 		t.Fatalf("expected re-encoding to strip appended trailing bytes")
 	}
 	decoded, err := jpeg.Decode(bytes.NewReader(savedBytes))
 	if err != nil {
-		t.Fatalf("saved avatar is not valid JPEG: %v", err)
+		t.Fatalf("processed avatar is not valid JPEG: %v", err)
 	}
 	if decoded.Bounds().Dx() != 16 || decoded.Bounds().Dy() != 16 {
 		t.Fatalf("decoded bounds = %v, want 16x16", decoded.Bounds())
-	}
-
-	// CleanupOldAvatars removes old user files and legacy <id>.jpg while keeping current file and other users' files
-	oldVersion := filepath.Join(iconDir, "42_1000_old1.jpg")
-	legacyFile := filepath.Join(iconDir, "42.jpg")
-	otherFile := filepath.Join(iconDir, "99_1000_keep.jpg")
-	for _, p := range []string{oldVersion, legacyFile, otherFile} {
-		if err := os.WriteFile(p, []byte("x"), 0644); err != nil {
-			t.Fatalf("write fixture file %s: %v", p, err)
-		}
-	}
-
-	CleanupOldAvatars(iconDir, 42, filename)
-
-	if _, err := os.Stat(filepath.Join(iconDir, filename)); err != nil {
-		t.Errorf("kept avatar %s was deleted: %v", filename, err)
-	}
-	if _, err := os.Stat(otherFile); err != nil {
-		t.Errorf("other user's avatar %s was deleted: %v", otherFile, err)
-	}
-	if _, err := os.Stat(oldVersion); !os.IsNotExist(err) {
-		t.Errorf("expected old avatar %s to be deleted", oldVersion)
-	}
-	if _, err := os.Stat(legacyFile); !os.IsNotExist(err) {
-		t.Errorf("expected legacy avatar %s to be deleted", legacyFile)
 	}
 }
 

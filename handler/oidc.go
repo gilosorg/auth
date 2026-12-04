@@ -101,8 +101,8 @@ func buildOIDCUserClaims(user *database.User, scopes []string) map[string]interf
 		if user.Nickname != "" {
 			claims["nickname"] = user.Nickname
 		}
-		if user.Icon != "" {
-			claims["picture"] = strings.TrimRight(config.IssuerURL, "/") + "/" + strings.TrimLeft(user.Icon, "/")
+		if pic := ResolvePictureURL(user.Icon); pic != "" {
+			claims["picture"] = pic
 		}
 		claims["updated_at"] = user.UpdatedAt.Unix()
 	}

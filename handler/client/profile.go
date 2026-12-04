@@ -4,15 +4,15 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"gilosauth/config"
 	"gilosauth/database"
 	"gilosauth/middleware"
+	"gilosauth/storage"
 	"gilosauth/utils"
 	"image/png"
 	"net/http"
-	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -1142,25 +1142,27 @@ func IconUpdateHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	defer file.Close()
 
-	iconDir := "./media/user/icon/"
-	filename, err := utils.SaveValidatedAvatarJPEG(file, iconDir, userID)
+	filename, imgBytes, err := utils.ProcessAvatarJPEG(file, userID)
 	if err != nil {
 		status := http.StatusBadRequest
-		if strings.Contains(err.Error(), "directory") || strings.Contains(err.Error(), "disk") || strings.Contains(err.Error(), "save") || strings.Contains(err.Error(), "encode") || strings.Contains(err.Error(), "finalize") || strings.Contains(err.Error(), "read") {
+		var procErr *utils.AvatarProcessError
+		if errors.As(err, &procErr) && procErr.Internal {
 			status = http.StatusInternalServerError
 		}
 		utils.WriteJSONResponse(w, status, map[string]string{"error": err.Error()})
 		return
 	}
 
-	iconURL := "/media/user/icon/" + filename
-	if err := database.DB.Model(&database.User{}).Where("id = ?", userID).Update("icon", iconURL).Error; err != nil {
-		_ = os.Remove(filepath.Join(iconDir, filename))
-		utils.WriteJSONResponse(w, http.StatusInternalServerError, map[string]string{"error": "failed to update user icon path"})
+	var prevIcon string
+	_ = database.DB.Model(&database.User{}).Where("id = ?", userID).Select("icon").Scan(&prevIcon).Error
+
+	iconURL, err := storage.UploadAndRotateUserAvatar(r.Context(), storage.Media, userID, filename, imgBytes, prevIcon, func(newURL string) error {
+		return database.DB.Model(&database.User{}).Where("id = ?", userID).Update("icon", newURL).Error
+	})
+	if err != nil {
+		utils.WriteJSONResponse(w, http.StatusInternalServerError, map[string]string{"error": "failed to store user avatar"})
 		return
 	}
-
-	utils.CleanupOldAvatars(iconDir, userID, filename)
 
 	utils.WriteJSONResponse(w, http.StatusOK, map[string]interface{}{"success": true, "icon_url": iconURL})
 }

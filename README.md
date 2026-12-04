@@ -89,6 +89,12 @@ All configuration is via environment variables (or `.env` file). See [`.env.exam
 | `DB_PATH` | SQLite database path | `database/auth.db` |
 | `RESEND_API_KEY` | Resend API key for transactional email | _(empty)_ |
 | `RESEND_FROM_EMAIL` | Verified sender address (`Name <email>`) | _(empty)_ |
+| `R2_ACCOUNT_ID` | Cloudflare R2 account ID | _(required)_ |
+| `R2_ACCESS_KEY_ID` | Cloudflare R2 S3 access key ID | _(required)_ |
+| `R2_SECRET_ACCESS_KEY` | Cloudflare R2 S3 secret access key | _(required)_ |
+| `R2_BUCKET` | Cloudflare R2 bucket name | `gilosauth` |
+| `R2_PUBLIC_URL` | Optional public CDN/R2 base URL | _(empty)_ |
+| `R2_ENDPOINT` | Optional custom S3 endpoint override | _(derived)_ |
 
 ## API Endpoints
 
@@ -136,6 +142,7 @@ All configuration is via environment variables (or `.env` file). See [`.env.exam
 ├── i18n/            # Internationalization (en, uz, ru)
 ├── middleware/       # Request pipeline (auth, CORS, CSRF, rate limit)
 ├── static/          # CSS, fonts, images
+├── storage/         # Cloudflare R2 S3-compatible object storage
 ├── templates/       # HTML templates
 └── utils/           # Crypto, JWT, validation, email/SMS
 ```
