@@ -2019,6 +2019,9 @@ input[type="search"].gilos-input-control::-webkit-search-cancel-button {
     bottom: calc(100% + 6px);
     right: 0;
     min-width: 164px;
+    max-height: min(320px, calc(100dvh - 80px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 4px;
     background: var(--glass-surface-strong);
     backdrop-filter: var(--glass-backdrop);

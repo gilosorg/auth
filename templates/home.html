@@ -2076,6 +2076,16 @@
         word-break: break-word;
     }
 
+    .entity-val--soon {
+        color: var(--amber-700);
+        font-weight: 600;
+    }
+
+    .entity-val--expired {
+        color: var(--red-600);
+        font-weight: 600;
+    }
+
     .mono-chip {
         display: inline-flex;
         align-items: center;
@@ -3265,7 +3275,10 @@
                     </div>
                 </div>
                 <div class="field">
-                    <label id="secret-reveal-client-name"></label>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                        <label id="secret-reveal-client-name" style="margin:0;"></label>
+                        <span class="badge badge-unverified" id="secret-copy-status" aria-live="polite">{{ index .T "secret_not_copied_badge" }}</span>
+                    </div>
                     <div class="secret-box" id="revealed-secret-value"></div>
                 </div>
                 <div id="secret-reveal-meta" class="card-desc"></div>
@@ -3522,9 +3535,13 @@
         function toggleDropdown(event) {
             if (event) event.stopPropagation();
             if (typeof closeAvatarMenu === 'function') closeAvatarMenu();
+            if (typeof closeSettingsSearch === 'function') closeSettingsSearch();
             const dd = document.getElementById('account-dropdown');
             const btn = document.getElementById('appbar-user-btn');
             const show = !dd.classList.contains('show');
+            if (show) {
+                window.dispatchEvent(new CustomEvent('gilos-popover-open', { detail: { source: 'account' } }));
+            }
             dd.classList.toggle('show', show);
             if (btn) btn.setAttribute('aria-expanded', show ? 'true' : 'false');
             if (show && (!event || event.detail === 0)) {
@@ -3955,6 +3972,7 @@
         function toggleAvatarMenu(event) {
             if (event) event.stopPropagation();
             if (typeof closeDropdown === 'function') closeDropdown();
+            if (typeof closeSettingsSearch === 'function') closeSettingsSearch();
             if (!currentUser || !currentUser.icon) {
                 const inp = document.getElementById('icon-input');
                 if (inp) inp.click();
@@ -3964,6 +3982,9 @@
             const btn = document.getElementById('avatar-edit-trigger');
             if (!menu) return;
             const show = !menu.classList.contains('show');
+            if (show) {
+                window.dispatchEvent(new CustomEvent('gilos-popover-open', { detail: { source: 'avatar' } }));
+            }
             menu.classList.toggle('show', show);
             if (btn) btn.setAttribute('aria-expanded', show ? 'true' : 'false');
             if (show && (!event || event.detail === 0)) {
@@ -4498,10 +4519,22 @@
                                 <button type="button" class="btn btn-secondary btn-sm" onclick="loadActivity(1, this)">${escapeHtml(tr('refresh_list', 'Refresh'))}</button>
                             </div>
                             <div class="filter-pills" id="activity-filter-bar">
-                                <button type="button" class="filter-pill active" data-activity-filter="all" aria-pressed="true" onclick="setActivityFilter('all')">${escapeHtml(tr('activity_filter_all', 'All'))}</button>
-                                <button type="button" class="filter-pill" data-activity-filter="auth" aria-pressed="false" onclick="setActivityFilter('auth')">${escapeHtml(tr('activity_filter_auth', 'Sign-ins'))}</button>
-                                <button type="button" class="filter-pill" data-activity-filter="security" aria-pressed="false" onclick="setActivityFilter('security')">${escapeHtml(tr('activity_filter_security', 'Security & 2FA'))}</button>
-                                <button type="button" class="filter-pill" data-activity-filter="clients" aria-pressed="false" onclick="setActivityFilter('clients')">${escapeHtml(tr('activity_filter_clients', 'Apps & Clients'))}</button>
+                                <button type="button" class="filter-pill active" data-activity-filter="all" aria-pressed="true" onclick="setActivityFilter('all')">
+                                    <span>${escapeHtml(tr('activity_filter_all', 'All'))}</span>
+                                    <span class="filter-pill-count" data-activity-count="all">0</span>
+                                </button>
+                                <button type="button" class="filter-pill" data-activity-filter="auth" aria-pressed="false" onclick="setActivityFilter('auth')">
+                                    <span>${escapeHtml(tr('activity_filter_auth', 'Sign-ins'))}</span>
+                                    <span class="filter-pill-count" data-activity-count="auth">0</span>
+                                </button>
+                                <button type="button" class="filter-pill" data-activity-filter="security" aria-pressed="false" onclick="setActivityFilter('security')">
+                                    <span>${escapeHtml(tr('activity_filter_security', 'Security & 2FA'))}</span>
+                                    <span class="filter-pill-count" data-activity-count="security">0</span>
+                                </button>
+                                <button type="button" class="filter-pill" data-activity-filter="clients" aria-pressed="false" onclick="setActivityFilter('clients')">
+                                    <span>${escapeHtml(tr('activity_filter_clients', 'Apps & Clients'))}</span>
+                                    <span class="filter-pill-count" data-activity-count="clients">0</span>
+                                </button>
                             </div>
                             <div id="activity-list-container">
                                 <div class="skeleton" style="height:56px;"></div>
@@ -5427,21 +5460,49 @@
         }
 
         function startContactCountdown(typ) {
+            if (contactTimers[typ]) {
+                clearInterval(contactTimers[typ]);
+                delete contactTimers[typ];
+            }
             const timerEl = document.getElementById(`timer-${typ}`);
             function tick(decrement) {
+                const block = document.getElementById(`pending-block-${typ}`);
+                if (block && block.classList.contains('is-verified')) {
+                    if (contactTimers[typ]) {
+                        clearInterval(contactTimers[typ]);
+                        delete contactTimers[typ];
+                    }
+                    return;
+                }
                 if (decrement) {
                     if (timeRemainingMap[typ] > 0) timeRemainingMap[typ]--;
                     if (resendAvailableMap[typ] > 0) resendAvailableMap[typ]--;
                 }
+                const rem = Math.max(0, Number(timeRemainingMap[typ] || 0));
                 if (timerEl) {
-                    const m = Math.floor((timeRemainingMap[typ] || 0) / 60);
-                    const s = (timeRemainingMap[typ] || 0) % 60;
+                    const m = Math.floor(rem / 60);
+                    const s = rem % 60;
                     timerEl.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+                    timerEl.classList.toggle('badge-unverified', rem === 0);
+                    timerEl.classList.toggle('badge-neutral', rem > 0);
+                }
+                if (rem === 0) {
+                    const msgEl = document.getElementById(`message-${typ}`);
+                    if (msgEl && !msgEl.textContent.trim()) {
+                        msgEl.style.color = 'var(--red-600)';
+                        msgEl.textContent = tr('otp_expired', 'Verification code expired. Request a new code.');
+                    }
                 }
                 syncResendButtonState(typ);
+                if (rem <= 0 && (resendAvailableMap[typ] || 0) <= 0 && contactTimers[typ]) {
+                    clearInterval(contactTimers[typ]);
+                    delete contactTimers[typ];
+                }
             }
             tick(false);
-            contactTimers[typ] = setInterval(() => tick(true), 1000);
+            if ((timeRemainingMap[typ] || 0) > 0 || (resendAvailableMap[typ] || 0) > 0) {
+                contactTimers[typ] = setInterval(() => tick(true), 1000);
+            }
         }
 
         async function cancelContactVerify() {
@@ -5482,6 +5543,7 @@
                     resendAvailableMap[typ] = data.resend_available_in || 60;
                     resends[typ] = typeof data.resends === 'number' ? data.resends : ((resends[typ] || 0) + 1);
                     if (msgEl) { msgEl.style.color = 'var(--green-700)'; msgEl.textContent = data.success_message || tr('otp_resent_short', 'Code resent.'); }
+                    startContactCountdown(typ);
                 } else {
                     if (msgEl) { msgEl.style.color = 'var(--red-600)'; msgEl.textContent = data.error || tr('failed_resend', 'Failed to resend.'); }
                 }
@@ -5594,6 +5656,27 @@
             return 'security';
         }
 
+        function updateActivityFilterCounts() {
+            const counts = {
+                all: Math.max(Number(activityTotal) || 0, allActivity.length),
+                auth: 0,
+                security: 0,
+                clients: 0
+            };
+            allActivity.forEach(ev => {
+                const cat = getActivityCategory(ev.event_type);
+                if (Object.prototype.hasOwnProperty.call(counts, cat)) {
+                    counts[cat] += 1;
+                }
+            });
+            document.querySelectorAll('#activity-filter-bar .filter-pill-count').forEach(el => {
+                const key = el.dataset.activityCount;
+                if (key && Object.prototype.hasOwnProperty.call(counts, key)) {
+                    el.textContent = String(counts[key]);
+                }
+            });
+        }
+
         function setActivityFilter(filter) {
             activityFilter = ['all', 'auth', 'security', 'clients'].includes(filter) ? filter : 'all';
             document.querySelectorAll('#activity-filter-bar .filter-pill').forEach(btn => {
@@ -5607,6 +5690,7 @@
         function renderActivityList() {
             const box = document.getElementById('activity-list-container');
             if (!box) return;
+            updateActivityFilterCounts();
 
             if (allActivity.length === 0) {
                 box.innerHTML = `<p class="card-desc">${escapeHtml(tr('no_activity', 'No recent security events recorded.'))}</p>`;
@@ -5622,7 +5706,14 @@
                 : '';
 
             if (filtered.length === 0) {
-                box.innerHTML = `<p class="card-desc" style="padding:12px 0 4px;">${escapeHtml(tr('activity_no_matches', 'No activity events in this category yet.'))}</p>` + loadMoreHtml;
+                box.innerHTML = `
+                    <div class="empty-state" style="padding:24px 16px;">
+                        <p style="font-weight:600;color:var(--text);margin-bottom:4px;">${escapeHtml(tr('activity_no_matches', 'No activity events in this category yet.'))}</p>
+                        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px;">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="setActivityFilter('all')">${escapeHtml(tr('clear_filters', 'Clear filters'))}</button>
+                            ${hasMoreActivity ? `<button type="button" class="btn btn-ghost btn-sm" onclick="loadActivity(${activityPage + 1}, this)">${escapeHtml(tr('load_more', 'Load more'))}</button>` : ''}
+                        </div>
+                    </div>`;
                 return;
             }
 
@@ -5928,6 +6019,30 @@
                 return;
             }
 
+            function formatSessionExpiryMeta(expiresAt) {
+                const exact = window.GilosUI.formatExactTime(expiresAt);
+                if (!expiresAt) return { label: exact, tooltip: exact, cls: '' };
+                const ts = new Date(expiresAt).getTime();
+                if (Number.isNaN(ts)) return { label: exact, tooltip: exact, cls: '' };
+                const diffMs = ts - Date.now();
+                if (diffMs <= 0) {
+                    const expiredTxt = tr('expired_status', 'Expired');
+                    return { label: exact, tooltip: exact ? `${expiredTxt} · ${exact}` : expiredTxt, cls: 'entity-val--expired' };
+                }
+                const diffHr = Math.ceil(diffMs / 3600000);
+                const rel = diffHr <= 1
+                    ? tr('expires_in_lt_hour', 'Expires in < 1h')
+                    : (diffHr < 24
+                        ? tr('expires_in_hours', 'Expires in {n}h').replace('{n}', String(diffHr))
+                        : tr('expires_in_days', 'Expires in {n}d').replace('{n}', String(Math.ceil(diffHr / 24))));
+                const isSoon = diffMs <= 24 * 60 * 60 * 1000;
+                return {
+                    label: exact,
+                    tooltip: exact ? `${rel} · ${exact}` : rel,
+                    cls: isSoon ? 'entity-val--soon' : ''
+                };
+            }
+
             const cardsHtml = [...filtered].sort((a, b) => (b.id === currentSessionID ? 1 : 0) - (a.id === currentSessionID ? 1 : 0)).map(session => {
                 const isCurrent = session.id === currentSessionID;
                 const parsedUA = window.GilosUI.parseUserAgent(session.device_info);
@@ -5942,7 +6057,7 @@
                 const exactSeen = window.GilosUI.formatExactTime(session.last_seen_at);
                 const signedInStr = session.created_at ? window.GilosUI.formatRelativeTime(session.created_at, T) : '';
                 const signedInExact = session.created_at ? window.GilosUI.formatExactTime(session.created_at) : '';
-                const expiresStr = window.GilosUI.formatExactTime(session.expires_at);
+                const expiryMeta = formatSessionExpiryMeta(session.expires_at);
                 const scopeItems = (session.scopes || '').split(',').map(s => s.trim()).filter(Boolean);
 
                 return `
@@ -5981,7 +6096,7 @@
                             </div>` : ''}
                             <div class="entity-row">
                                 <span class="entity-label">${escapeHtml(tr('session_expires', 'Expires'))}</span>
-                                <span class="entity-val">${escapeHtml(expiresStr)}</span>
+                                <span class="entity-val ${expiryMeta.cls}" title="${escapeHtml(expiryMeta.tooltip)}">${escapeHtml(expiryMeta.label)}</span>
                             </div>
                             ${scopeItems.length > 0 ? `
                             <div class="scope-chips" style="padding-top:4px;">
@@ -6814,8 +6929,22 @@
         let secretCopiedBeforeClose = false;
         let revealedClientId = '';
 
+        function syncSecretCopyStatus(copied) {
+            const statusEl = document.getElementById('secret-copy-status');
+            if (!statusEl) return;
+            statusEl.classList.toggle('badge-verified', Boolean(copied));
+            statusEl.classList.toggle('badge-unverified', !copied);
+            if (copied) {
+                const checkSvg = window.GilosUI ? window.GilosUI.icon('checkmark', { size: 12 }) : '';
+                statusEl.innerHTML = `${checkSvg}<span>${escapeHtml(tr('secret_copied_badge', 'Copied to clipboard'))}</span>`;
+            } else {
+                statusEl.textContent = tr('secret_not_copied_badge', 'Not copied yet');
+            }
+        }
+
         function showSecretRevealModal({ secret, clientName, clientId, secretPrefix }) {
             secretCopiedBeforeClose = false;
+            syncSecretCopyStatus(false);
             revealedClientId = String(clientId || '');
             document.getElementById('secret-reveal-client-name').textContent = `${clientName} (#${clientId})`;
             document.getElementById('revealed-secret-value').textContent = secret;
@@ -6852,6 +6981,7 @@
             if (envEl) envEl.textContent = '';
             revealedClientId = '';
             secretCopiedBeforeClose = false;
+            syncSecretCopyStatus(false);
             hideModal('secret-reveal-modal');
         }
 
@@ -6859,14 +6989,20 @@
             const sec = document.getElementById('revealed-secret-value').textContent;
             if (!sec) return;
             const ok = await copyToClipboard(sec, document.getElementById('copy-secret-btn'), tr('secret_copied_msg', 'Client secret copied to clipboard!'));
-            if (ok) secretCopiedBeforeClose = true;
+            if (ok) {
+                secretCopiedBeforeClose = true;
+                syncSecretCopyStatus(true);
+            }
         }
 
         async function copyRevealedEnv() {
             const envEl = document.getElementById('revealed-env-snippet');
             if (envEl && envEl.textContent) {
                 const ok = await copyToClipboard(envEl.textContent, document.getElementById('copy-env-btn'));
-                if (ok) secretCopiedBeforeClose = true;
+                if (ok) {
+                    secretCopiedBeforeClose = true;
+                    syncSecretCopyStatus(true);
+                }
             }
         }
 
@@ -7384,6 +7520,12 @@
             });
 
             window.addEventListener('gilos-theme-change', syncAccountThemeControls);
+            window.addEventListener('gilos-popover-open', (e) => {
+                const src = e && e.detail ? e.detail.source : '';
+                if (src !== 'account') closeDropdown();
+                if (src !== 'avatar') closeAvatarMenu();
+                if (src !== 'search') closeSettingsSearch();
+            });
             window.addEventListener('pageshow', (e) => {
                 if (e.persisted) {
                     hydrateProfileMeta(true);
@@ -7648,6 +7790,9 @@
                     });
                 }
 
+                window.dispatchEvent(new CustomEvent('gilos-popover-open', { detail: { source: 'search' } }));
+                closeDropdown();
+                closeAvatarMenu();
                 menu.classList.add('show');
                 if (combobox) combobox.setAttribute('aria-expanded', 'true');
             }

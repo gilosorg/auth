@@ -102,12 +102,24 @@
     renderThemeToggle();
     window.addEventListener('gilos-theme-change', renderThemeToggle);
 
+    window.addEventListener('gilos-popover-open', function (e) {
+        if (e && e.detail && e.detail.source === 'lang') return;
+        var dropdown = document.getElementById('lang-dropdown');
+        var btn = document.getElementById('lang-btn');
+        if (dropdown && dropdown.classList.contains('show')) {
+            dropdown.classList.remove('show');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+        }
+    });
     function toggleLangDropdown(event) {
         if (event) event.stopPropagation();
         var dropdown = document.getElementById('lang-dropdown');
         var btn = document.getElementById('lang-btn');
         if (!dropdown) return;
         var willShow = !dropdown.classList.contains('show');
+        if (willShow) {
+            window.dispatchEvent(new CustomEvent('gilos-popover-open', { detail: { source: 'lang' } }));
+        }
         dropdown.classList.toggle('show', willShow);
         if (btn) btn.setAttribute('aria-expanded', willShow ? 'true' : 'false');
         if (willShow && event && event.detail === 0) {

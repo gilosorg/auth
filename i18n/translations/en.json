@@ -608,5 +608,11 @@
   "invalid_redirect_uri_hint": "Enter valid absolute URIs (https://, http://localhost, or custom app schemes) with no fragments.",
   "copy_client_id": "Copy Client ID",
   "client_id_copied_msg": "Client ID copied!",
-  "event_account_deleted": "Account scheduled for deletion"
+  "event_account_deleted": "Account scheduled for deletion",
+  "secret_not_copied_badge": "Not copied yet",
+  "secret_copied_badge": "Copied to clipboard",
+  "expired_status": "Expired",
+  "expires_in_lt_hour": "Expires in < 1h",
+  "expires_in_hours": "Expires in {n}h",
+  "expires_in_days": "Expires in {n}d"
 }

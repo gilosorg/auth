@@ -608,5 +608,11 @@
   "invalid_redirect_uri_hint": "Укажите корректные абсолютные URI (https://, http://localhost или схему приложения) без фрагментов (#).",
   "copy_client_id": "Копировать Client ID",
   "client_id_copied_msg": "Client ID скопирован!",
-  "event_account_deleted": "Аккаунт поставлен на удаление"
+  "event_account_deleted": "Аккаунт поставлен на удаление",
+  "secret_not_copied_badge": "Ещё не скопирован",
+  "secret_copied_badge": "Скопировано в буфер",
+  "expired_status": "Истекла",
+  "expires_in_lt_hour": "Истекает менее чем через 1 ч",
+  "expires_in_hours": "Истекает через {n} ч",
+  "expires_in_days": "Истекает через {n} дн."
 }

@@ -340,7 +340,37 @@ func TestRenderedHTMLHeadStructureAndOAuthAvatar(t *testing.T) {
 				t.Errorf("static/css/app.css .app-ribbon must not use position: sticky over console header")
 			}
 		}
+		if idx := strings.Index(cssStr, ".lang-dropdown {"); idx != -1 {
+			endIdx := strings.Index(cssStr[idx:], "}")
+			if endIdx != -1 {
+				langBlock := cssStr[idx : idx+endIdx]
+				if !strings.Contains(langBlock, "overscroll-behavior: contain") || !strings.Contains(langBlock, "max-height:") {
+					t.Errorf("static/css/app.css .lang-dropdown missing viewport max-height or overscroll-behavior containment")
+				}
+			}
+		}
 	} else {
 		t.Errorf("failed reading static/css/app.css: %v", err)
+	}
+
+	var homePolishBuf bytes.Buffer
+	if err := tmpls.ExecuteTemplate(&homePolishBuf, "home.html", baseData()); err != nil {
+		t.Fatalf("ExecuteTemplate(home.html polish): %v", err)
+	}
+	homePolishOut := homePolishBuf.String()
+	for _, needle := range []string{
+		`id="secret-copy-status"`,
+		"Not copied yet",
+		"syncSecretCopyStatus",
+		`data-activity-count="all"`,
+		"updateActivityFilterCounts",
+		"formatSessionExpiryMeta",
+		"entity-val--soon",
+		"gilos-popover-open",
+		"clearInterval(contactTimers[typ])",
+	} {
+		if !strings.Contains(homePolishOut, needle) {
+			t.Errorf("rendered home.html missing expected UX enhancement hook %q", needle)
+		}
 	}
 }

@@ -608,5 +608,11 @@
   "invalid_redirect_uri_hint": "Fragmentlarsiz (#) to‘g‘ri mutlaq URI manzillarini (https://, http://localhost yoki ilova sxemasi) kiriting.",
   "copy_client_id": "Client ID nusxalash",
   "client_id_copied_msg": "Client ID nusxalandi!",
-  "event_account_deleted": "Hisob o‘chirishga rejalashtirildi"
+  "event_account_deleted": "Hisob o‘chirishga rejalashtirildi",
+  "secret_not_copied_badge": "Hali nusxalanmadi",
+  "secret_copied_badge": "Buferga nusxalandi",
+  "expired_status": "Muddati tugagan",
+  "expires_in_lt_hour": "1 soatdan kam vaqt qoldi",
+  "expires_in_hours": "{n} soatdan keyin tugaydi",
+  "expires_in_days": "{n} kundan keyin tugaydi"
 }
