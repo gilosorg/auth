@@ -3381,14 +3381,17 @@
                 <div class="form-grid">
                     <div class="field">
                         <label for="delete-username-confirm">{{ index .T "username" }}</label>
-                        <div class="gilos-input-group">
+                        <div class="gilos-input-group" id="delete-username-group">
                             <span class="gilos-input-addon gilos-input-addon--icon" aria-hidden="true">{{ icon "person" "fluent-icon--md" }}</span>
-                            <input type="text" id="delete-username-confirm" class="gilos-input-control" placeholder="{{ index .T "username" }}" autocapitalize="none" spellcheck="false" oninput="validateDeleteInputs()">
+                            <input type="text" id="delete-username-confirm" class="gilos-input-control" placeholder="{{ index .T "username" }}" autocapitalize="none" spellcheck="false" oninput="validateDeleteInputs()" onkeydown="if(event.key==='Enter'){event.preventDefault();const b=document.getElementById('perform-delete-btn');if(b&&!b.disabled)performDelete();}">
                         </div>
                     </div>
                     <div class="field">
                         <label for="delete-id-confirm">{{ index .T "enter_user_id" }}</label>
-                        <input type="text" id="delete-id-confirm" class="console-input" inputmode="numeric" placeholder="{{ index .T "enter_user_id" }}" oninput="validateDeleteInputs()">
+                        <div class="gilos-input-group" id="delete-id-group">
+                            <span class="gilos-input-addon" style="font-family:var(--font-mono);" aria-hidden="true">#</span>
+                            <input type="text" id="delete-id-confirm" class="gilos-input-control tabular-nums" inputmode="numeric" placeholder="{{ index .T "enter_user_id" }}" oninput="validateDeleteInputs()" onkeydown="if(event.key==='Enter'){event.preventDefault();const b=document.getElementById('perform-delete-btn');if(b&&!b.disabled)performDelete();}">
+                        </div>
                     </div>
                 </div>
             </div>
@@ -5180,6 +5183,8 @@
         }
 
         // Authenticator TOTP Modal
+        let totpSetupSeq = 0;
+
         function openTOTPModal() {
             provisionalTotpUrl = '';
             showModal('totp-modal');
@@ -5187,16 +5192,28 @@
         }
 
         function refreshTOTPSetup() {
+            const seq = ++totpSetupSeq;
             const errEl = document.getElementById('totp-error');
             const qrWrap = document.getElementById('totp-qr-container');
             const qrImg = document.getElementById('totp-qr');
+            const secretBox = document.getElementById('totp-secret-box');
             const secretEl = document.getElementById('totp-secret');
             const openLink = document.getElementById('totp-open-app-link');
             const refreshBtn = document.getElementById('totp-refresh-btn');
             const copyBadge = document.getElementById('totp-secret-copy-badge');
             if (errEl) { errEl.textContent = ''; errEl.classList.remove('is-visible'); }
             if (qrWrap) qrWrap.classList.add('is-loading');
-            if (qrImg) qrImg.removeAttribute('src');
+            if (qrImg) {
+                qrImg.onerror = () => {
+                    if (seq !== totpSetupSeq) return;
+                    if (qrWrap) qrWrap.classList.remove('is-loading');
+                    qrImg.removeAttribute('src');
+                    if (errEl) { errEl.textContent = tr('failed_load_qr', 'Failed to load QR code'); errEl.classList.add('is-visible'); }
+                    if (refreshBtn) refreshBtn.classList.remove('hidden');
+                };
+                qrImg.removeAttribute('src');
+            }
+            if (secretBox) secretBox.setAttribute('aria-disabled', 'true');
             if (secretEl) {
                 secretEl.textContent = '...';
                 delete secretEl.dataset.secret;
@@ -5214,6 +5231,9 @@
                     return parseJSONSafe(r, tr('failed_load_qr', 'Failed to load QR code'));
                 })
                 .then(data => {
+                    if (seq !== totpSetupSeq) return;
+                    const modalEl = document.getElementById('totp-modal');
+                    if (modalEl && !modalEl.classList.contains('is-open')) return;
                     if (qrImg && data.qr_base64) qrImg.src = 'data:image/png;base64,' + data.qr_base64;
                     if (qrWrap) qrWrap.classList.remove('is-loading');
                     if (secretEl) {
@@ -5221,6 +5241,7 @@
                         secretEl.dataset.secret = rawSecret;
                         secretEl.textContent = rawSecret.replace(/(.{4})/g, '$1 ').trim();
                     }
+                    if (secretBox) secretBox.removeAttribute('aria-disabled');
                     provisionalTotpUrl = String(data.url || '').trim();
                     if (openLink && provisionalTotpUrl.startsWith('otpauth://')) {
                         openLink.href = provisionalTotpUrl;
@@ -5231,6 +5252,7 @@
                     if (first) first.focus();
                 })
                 .catch(err => {
+                    if (seq !== totpSetupSeq) return;
                     if (qrWrap) qrWrap.classList.remove('is-loading');
                     if (errEl) { errEl.textContent = err.message; errEl.classList.add('is-visible'); }
                     if (refreshBtn) refreshBtn.classList.remove('hidden');
@@ -5238,6 +5260,7 @@
         }
 
         function closeTOTPModal() {
+            totpSetupSeq += 1;
             hideModal('totp-modal');
         }
 
@@ -7289,11 +7312,14 @@
         }
 
         function openDeleteModal() {
+            if (!currentUser || !currentUser.id) return;
             document.querySelectorAll('#deletion-reasons input[type="radio"]').forEach(r => { r.checked = false; });
             const custom = document.getElementById('deletion-custom-reason');
             if (custom) { custom.value = ''; custom.classList.add('hidden'); }
             document.getElementById('delete-username-confirm').value = '';
             document.getElementById('delete-id-confirm').value = '';
+            document.getElementById('delete-username-group')?.classList.remove('is-valid');
+            document.getElementById('delete-id-group')?.classList.remove('is-valid');
             document.getElementById('perform-delete-btn').disabled = true;
             document.getElementById('delete-confirm-desc').textContent = tr('delete_account_confirm_desc', 'Please enter your username (%s) and User ID (%d) below.')
                 .replace('%s', currentUser.username || '')
@@ -7322,7 +7348,11 @@
             const customOk = reason !== 'other' || customVal.length > 0;
             const u = document.getElementById('delete-username-confirm').value.trim().replace(/^@/, '');
             const id = document.getElementById('delete-id-confirm').value.trim().replace(/^#/, '');
-            const ok = Boolean(reason) && customOk && u === currentUser.username && id === String(currentUser.id);
+            const uMatched = Boolean(currentUser && currentUser.username && u === currentUser.username);
+            const idMatched = Boolean(currentUser && currentUser.id && id === String(currentUser.id));
+            document.getElementById('delete-username-group')?.classList.toggle('is-valid', uMatched);
+            document.getElementById('delete-id-group')?.classList.toggle('is-valid', idMatched);
+            const ok = Boolean(reason) && customOk && uMatched && idMatched;
             document.getElementById('perform-delete-btn').disabled = !ok;
         }
 

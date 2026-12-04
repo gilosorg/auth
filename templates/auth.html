@@ -397,11 +397,20 @@
         }
 
         .resend-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
             background: none;
             border: none;
             padding: 0;
             font-family: inherit;
             cursor: pointer;
+        }
+
+        .resend-link:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+            border-radius: var(--radius-xs);
         }
 
         .resend-link:disabled {
@@ -586,6 +595,10 @@
             font-weight: 600;
             font-variant-numeric: tabular-nums;
             color: var(--text);
+        }
+
+        .countdown-timer.is-expired {
+            color: var(--red-600);
         }
 
         .method-selector {
@@ -1646,11 +1659,18 @@
                     if (data.contact_type === 'totp') {
                         resendLink.style.display = 'none';
                     } else {
-                        resendLink.style.display = 'inline-block';
+                        resendLink.style.display = 'inline-flex';
                         const resendCount = data.resends || 0;
-                        resendLink.textContent = resendCount > 0
-                            ? (T.resend_otp_count || 'Resend code (%d/3)').replace('%d', String(resendCount))
-                            : (T.resend_otp || 'Resend code');
+                        if (resendCount >= 3) {
+                            resendLink.disabled = true;
+                            resendLink.style.pointerEvents = 'none';
+                            resendLink.style.opacity = '0.5';
+                            resendLink.textContent = T.maximum_resends || 'Maximum resends reached.';
+                        } else {
+                            resendLink.textContent = resendCount > 0
+                                ? (T.resend_otp_count || 'Resend code (%d/3)').replace('%d', String(resendCount))
+                                : (T.resend_otp || 'Resend code');
+                        }
                     }
                     const prevStep = data.password_verified
                         ? 'two-step-select'
@@ -1795,8 +1815,10 @@
             syncPasswordPairValidation('reset-password', 'reset-confirm-password', Boolean(showImmediate));
         }
 
+        let otpExpiredNotified = false;
         function startCountdown() {
             if (countdownInterval) clearInterval(countdownInterval);
+            if (state.timeRemaining > 0) otpExpiredNotified = false;
             updateCountdownUI();
             countdownInterval = setInterval(function () {
                 if (state.timeRemaining > 0) state.timeRemaining--;
@@ -1813,22 +1835,32 @@
             const otpCountdown = document.getElementById('otp-countdown-container');
             const resendLink = document.getElementById('resend-link');
 
-            if (state.contactType !== 'totp' && state.timeRemaining > 0 && state.currentStep === 'otp') {
+            if (state.contactType !== 'totp' && state.currentStep === 'otp') {
+                const rem = Math.max(0, Number(state.timeRemaining || 0));
                 if (otpCountdown) otpCountdown.style.display = 'inline-flex';
                 if (otpTimer) {
-                    const mins = Math.floor(state.timeRemaining / 60);
-                    const secs = state.timeRemaining % 60;
+                    const mins = Math.floor(rem / 60);
+                    const secs = rem % 60;
                     otpTimer.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+                    otpTimer.classList.toggle('is-expired', rem <= 0);
+                }
+                if (rem <= 0 && !otpExpiredNotified) {
+                    otpExpiredNotified = true;
+                    showMessage(T.otp_expired || 'Verification code expired. Please request a new one.', false);
                 }
             } else {
                 if (otpCountdown) otpCountdown.style.display = 'none';
-                if (state.contactType !== 'totp' && state.timeRemaining <= 0 && state.currentStep === 'otp' && !state.error) {
-                    showMessage(T.otp_expired || 'Verification code expired. Please request a new one.', false);
-                }
+                if (otpTimer) otpTimer.classList.remove('is-expired');
             }
 
             if (resendLink) {
-                if (state.resendAvailableIn > 0) {
+                const resendCount = state.resends || 0;
+                if (resendCount >= 3) {
+                    resendLink.disabled = true;
+                    resendLink.style.pointerEvents = 'none';
+                    resendLink.style.opacity = '0.5';
+                    resendLink.textContent = T.maximum_resends || 'Maximum resends reached.';
+                } else if (state.resendAvailableIn > 0) {
                     resendLink.disabled = true;
                     resendLink.style.pointerEvents = 'none';
                     resendLink.style.opacity = '0.5';
@@ -1837,7 +1869,6 @@
                     resendLink.disabled = false;
                     resendLink.style.pointerEvents = 'auto';
                     resendLink.style.opacity = '1';
-                    const resendCount = state.resends || 0;
                     resendLink.textContent = resendCount > 0
                         ? (T.resend_otp_count || 'Resend code (%d/3)').replace('%d', String(resendCount))
                         : (T.resend_otp || 'Resend code');
@@ -1949,6 +1980,8 @@
         }
 
         async function checkGilosID() {
+            const continueButton = document.getElementById('continue-button');
+            if (continueButton && continueButton.getAttribute('aria-busy') === 'true') return;
             if (state.gilosID.length < 5) {
                 updateGilosIdHint(state.gilosID, true);
                 const idEl = document.getElementById('gilos-id');
@@ -1956,9 +1989,11 @@
                 return;
             }
             showMessage('', false);
-            const continueButton = document.getElementById('continue-button');
-            continueButton.innerHTML = '<span class="spinner"></span>';
-            continueButton.disabled = true;
+            if (continueButton) {
+                continueButton.setAttribute('aria-busy', 'true');
+                continueButton.innerHTML = '<span class="spinner"></span>';
+                continueButton.disabled = true;
+            }
 
             try {
                 const response = await fetch(`/auth/check-user?username=${encodeURIComponent(state.gilosID)}`, {
@@ -1984,8 +2019,11 @@
                 console.error('Error checking username:', error);
                 showMessage(error.message || (T.network_error || 'Unable to verify username. Please try again.'), false);
             } finally {
-                continueButton.innerHTML = CHEVRON_RIGHT_SVG;
-                continueButton.disabled = state.gilosID.length < 5;
+                if (continueButton) {
+                    continueButton.removeAttribute('aria-busy');
+                    continueButton.innerHTML = CHEVRON_RIGHT_SVG;
+                    continueButton.disabled = state.gilosID.length < 5;
+                }
             }
         }
 
@@ -2164,9 +2202,10 @@
 
         async function resendOTP() {
             const link = document.getElementById('resend-link');
-            if (!link || link.disabled) return;
+            if (!link || link.disabled || (state.resends || 0) >= 3) return;
             link.disabled = true;
-            link.innerHTML = '<span class="spinner"></span>';
+            link.setAttribute('aria-busy', 'true');
+            link.innerHTML = `<span class="spinner"></span><span>${escapeHtml(T.resending || 'Resending...')}</span>`;
             link.style.pointerEvents = 'none';
 
             try {
@@ -2202,6 +2241,7 @@
                 console.error('Error resending OTP:', error);
                 showMessage(T.network_error || 'Unable to resend code. Please try again.', false);
             } finally {
+                if (link) link.removeAttribute('aria-busy');
                 updateCountdownUI();
             }
         }

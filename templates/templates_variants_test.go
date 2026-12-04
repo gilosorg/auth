@@ -368,9 +368,43 @@ func TestRenderedHTMLHeadStructureAndOAuthAvatar(t *testing.T) {
 		"entity-val--soon",
 		"gilos-popover-open",
 		"clearInterval(contactTimers[typ])",
+		"totpSetupSeq",
+		"qrImg.onerror",
+		`id="delete-username-group"`,
+		`id="delete-id-group"`,
 	} {
 		if !strings.Contains(homePolishOut, needle) {
 			t.Errorf("rendered home.html missing expected UX enhancement hook %q", needle)
+		}
+	}
+
+	var authPolishBuf bytes.Buffer
+	if err := tmpls.ExecuteTemplate(&authPolishBuf, "auth.html", baseData()); err != nil {
+		t.Fatalf("ExecuteTemplate(auth.html polish): %v", err)
+	}
+	authPolishOut := authPolishBuf.String()
+	for _, needle := range []string{
+		"resendCount >= 3",
+		".countdown-timer.is-expired",
+		"otpExpiredNotified",
+		"continueButton.getAttribute('aria-busy') === 'true'",
+	} {
+		if !strings.Contains(authPolishOut, needle) {
+			t.Errorf("rendered auth.html missing expected UX fix %q", needle)
+		}
+	}
+
+	var docsPolishBuf bytes.Buffer
+	if err := tmpls.ExecuteTemplate(&docsPolishBuf, "docs.html", baseData()); err != nil {
+		t.Fatalf("ExecuteTemplate(docs.html polish): %v", err)
+	}
+	docsPolishOut := docsPolishBuf.String()
+	for _, needle := range []string{
+		`onclick="closeMobileSidebar(true)"`,
+		"window.innerWidth > 900",
+	} {
+		if !strings.Contains(docsPolishOut, needle) {
+			t.Errorf("rendered docs.html missing expected mobile drawer fix %q", needle)
 		}
 	}
 }

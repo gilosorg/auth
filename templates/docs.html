@@ -206,7 +206,7 @@
         </a>
         <a href="{{ if .IsLoggedIn }}/home{{ else }}/{{ end }}" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;">{{ if .IsLoggedIn }}{{ index .T "account" }}{{ else }}{{ index .T "sign_in" }}{{ end }}</a>
     </div>
-    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeMobileSidebar()"></div>
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeMobileSidebar(true)"></div>
     <div class="docs-wrapper">
         <!-- Sidebar -->
         <aside class="docs-sidebar" id="docsSidebar">
@@ -1154,6 +1154,12 @@ func CallbackHandler(onSuccess AuthCallback) http.HandlerFunc {
             if (window.GilosUI && typeof window.GilosUI.setScrollLocked === 'function') {
                 window.GilosUI.setScrollLocked(Boolean(isOpen));
             }
+            if (isOpen && sidebar) {
+                requestAnimationFrame(() => {
+                    const target = sidebar.querySelector('#docsFilterInput, .sidebar-close-btn, .sidebar-nav a');
+                    if (target && typeof target.focus === 'function') target.focus();
+                });
+            }
         }
 
         function closeMobileSidebar(restoreFocus = false) {
@@ -1176,6 +1182,12 @@ func CallbackHandler(onSuccess AuthCallback) http.HandlerFunc {
             link.addEventListener('click', () => {
                 if (window.innerWidth <= 900) closeMobileSidebar(false);
             });
+        });
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 900) {
+                const sidebar = document.getElementById('docsSidebar');
+                if (sidebar && sidebar.classList.contains('open')) closeMobileSidebar(false);
+            }
         });
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
