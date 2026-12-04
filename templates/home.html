@@ -4285,10 +4285,10 @@
                         const hasPhoneOk = Boolean(user.phone && user.phone_verified);
                         const hasMfaOk = Boolean(user.mfa_totp_enabled || user.mfa_email_enabled || user.mfa_phone_enabled);
                         const checkItems = [
-                            { done: hasDisplayName, label: tr('check_display_name', 'Profile display name'), actionLabel: tr('complete_name_action', 'Complete name'), targetId: 'first-name' },
-                            { done: hasEmailOk, label: tr('check_email_verified', 'Recovery email address'), actionLabel: user.email ? tr('verify_email_action', 'Verify email') : tr('add_or_verify_email', 'Add email'), targetId: 'email' },
-                            { done: hasPhoneOk, label: tr('check_phone_verified', 'Recovery phone number'), actionLabel: user.phone ? tr('verify_phone_action', 'Verify phone') : tr('add_or_verify_phone', 'Add phone'), targetId: 'phone' },
-                            { done: hasMfaOk, label: tr('check_mfa_enabled', 'Two-step verification'), actionLabel: tr('enable_2fa_action', 'Turn on 2FA'), targetId: 'mfa-section-card' }
+                            { kind: 'name', done: hasDisplayName, label: tr('check_display_name', 'Profile display name'), actionLabel: tr('complete_name_action', 'Complete name'), targetId: 'first-name' },
+                            { kind: 'email', done: hasEmailOk, label: tr('check_email_verified', 'Recovery email address'), actionLabel: user.email ? tr('verify_email_action', 'Verify email') : tr('add_or_verify_email', 'Add email'), targetId: 'email' },
+                            { kind: 'phone', done: hasPhoneOk, label: tr('check_phone_verified', 'Recovery phone number'), actionLabel: user.phone ? tr('verify_phone_action', 'Verify phone') : tr('add_or_verify_phone', 'Add phone'), targetId: 'phone' },
+                            { kind: 'mfa', done: hasMfaOk, label: tr('check_mfa_enabled', 'Two-step verification'), actionLabel: tr('enable_2fa_action', 'Turn on 2FA'), targetId: 'mfa-section-card' }
                         ];
                         const score = checkItems.filter(i => i.done).length;
                         const total = checkItems.length;
@@ -4324,7 +4324,7 @@
                                         <span class="checkup-dot">${warnSvg}</span>
                                         <span class="checkup-item-label">${escapeHtml(item.label)}</span>
                                     </div>
-                                    <button type="button" class="btn btn-secondary btn-sm" onclick="focusHomeField('${item.targetId}')">${escapeHtml(item.actionLabel)}</button>
+                                    <button type="button" class="btn btn-secondary btn-sm" onclick="handleSecurityCheckupAction('${item.kind}', '${item.targetId}')">${escapeHtml(item.actionLabel)}</button>
                                 </div>`).join('')}
                             </div>
                         </section>`;
@@ -4347,6 +4347,7 @@
                                     <div class="field">
                                         <label for="first-name">${escapeHtml(tr('first_name', 'First Name'))}</label>
                                         <input type="text" id="first-name" name="first_name" class="console-input" value="${escapeHtml(user.first_name || '')}" maxlength="50" required>
+                                        <span id="first-name-status-msg" class="field-status-note"></span>
                                     </div>
                                     <div class="field">
                                         <label for="last-name">${escapeHtml(tr('last_name', 'Last Name'))}</label>
@@ -4769,6 +4770,23 @@
                 const saveBtn = document.getElementById('names-save-btn');
                 const discardBtn = document.getElementById('names-discard-btn');
                 const dirtyPill = document.getElementById('names-dirty-pill');
+                const firstInpEl = document.getElementById('first-name');
+                const firstNameMsgEl = document.getElementById('first-name-status-msg');
+                const syncFirstNameHint = (showErr) => {
+                    if (!firstInpEl) return true;
+                    const ok = firstInpEl.value.trim().length > 0;
+                    firstInpEl.classList.toggle('is-invalid', Boolean(showErr && !ok));
+                    if (firstNameMsgEl) {
+                        if (showErr && !ok) {
+                            firstNameMsgEl.textContent = tr('missing_first_last_name', 'Please enter your first name.');
+                            firstNameMsgEl.className = 'field-status-note is-err';
+                        } else {
+                            firstNameMsgEl.textContent = '';
+                            firstNameMsgEl.className = 'field-status-note';
+                        }
+                    }
+                    return ok;
+                };
                 const syncNamesDirty = () => {
                     const isDirty = nameFields.some(id => (document.getElementById(id)?.value || '') !== initialValues[id]);
                     if (saveBtn) saveBtn.disabled = !isDirty;
@@ -4777,7 +4795,15 @@
                 };
                 nameFields.forEach(id => {
                     const inp = document.getElementById(id);
-                    if (inp) inp.addEventListener('input', syncNamesDirty);
+                    if (inp) {
+                        inp.addEventListener('input', () => {
+                            if (id === 'first-name') syncFirstNameHint(false);
+                            syncNamesDirty();
+                        });
+                        if (id === 'first-name') {
+                            inp.addEventListener('blur', () => syncFirstNameHint(true));
+                        }
+                    }
                 });
                 if (discardBtn) {
                     discardBtn.addEventListener('click', () => {
@@ -4785,17 +4811,16 @@
                             const inp = document.getElementById(id);
                             if (inp) inp.value = initialValues[id];
                         });
+                        syncFirstNameHint(false);
                         syncNamesDirty();
                     });
                 }
                 syncNamesDirty();
                 namesForm.addEventListener('submit', async (e) => {
                     e.preventDefault();
-                    const firstInp = document.getElementById('first-name');
-                    const firstVal = firstInp ? firstInp.value.trim() : '';
-                    if (!firstVal) {
+                    if (!syncFirstNameHint(true)) {
                         window.GilosUI.toast(tr('missing_first_last_name', 'Please enter your first name.'), 'warning');
-                        if (firstInp) firstInp.focus();
+                        if (firstInpEl) firstInpEl.focus();
                         return;
                     }
                     const btn = document.getElementById('names-save-btn');
@@ -5509,6 +5534,14 @@
             } catch (e) {}
         }
 
+        function handleSecurityCheckupAction(kind, targetId) {
+            if ((kind === 'email' || kind === 'phone') && Array.isArray(pendingVerifications) && pendingVerifications.includes(kind)) {
+                showContactVerifyModal();
+                return;
+            }
+            focusHomeField(targetId);
+        }
+
         function syncResendButtonState(typ) {
             const resendBtn = document.getElementById(`resend-${typ}`);
             if (!resendBtn || resendBtn.dataset.resending === '1') return;
@@ -6134,7 +6167,8 @@
                             ${window.GilosUI.icon('phone-laptop', { size: 24 })}
                         </div>
                         <p style="font-weight:600;color:var(--text);margin-bottom:4px;">${escapeHtml(tr('no_active_sessions', 'No active sessions found.'))}</p>
-                        <p class="card-desc" style="margin:0 auto;">${escapeHtml(tr('empty_sessions_hint', 'Signed-in browsers and connected apps will appear here once authorized.'))}</p>
+                        <p class="card-desc" style="margin:0 auto 14px;">${escapeHtml(tr('empty_sessions_hint', 'Signed-in browsers and connected apps will appear here once authorized.'))}</p>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="loadSessions(1, this)">${escapeHtml(tr('refresh_list', 'Refresh'))}</button>
                     </div>`;
                 return;
             }
@@ -6544,7 +6578,7 @@
                                 <a href="/docs?client_id=${Number(c.id)}#your-clients" class="btn btn-ghost btn-sm">${escapeHtml(tr('test_in_docs', 'Test flow'))}</a>
                             </div>
                             <div class="entity-footer-actions">
-                                <button type="button" class="btn btn-secondary btn-sm" onclick="openModal(${Number(c.id)})">${escapeHtml(tr('edit', 'Edit'))}</button>
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="openModal(${Number(c.id)}, this)">${escapeHtml(tr('edit', 'Edit'))}</button>
                                 <button type="button" class="btn btn-danger-outline btn-sm" onclick="deleteClient(${Number(c.id)}, this)">${escapeHtml(tr('delete', 'Delete'))}</button>
                             </div>
                         </div>
@@ -6656,6 +6690,9 @@
             if (!errEl) return;
             errEl.textContent = msg;
             errEl.classList.add('is-visible');
+            if (typeof errEl.scrollIntoView === 'function') {
+                errEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            }
         }
 
         function clearClientModalError() {
@@ -6683,7 +6720,7 @@
             row.className = 'uri-row';
             row.innerHTML = `
                 <input type="text" inputmode="url" class="console-input uri-input" value="${escapeHtml(value)}" placeholder="https://example.com/callback">
-                <button type="button" class="btn uri-remove-btn" onclick="removeURIRow(this)" aria-label="${escapeHtml(tr('delete', 'Delete'))}">
+                <button type="button" class="btn uri-remove-btn" onclick="removeURIRow(this)" title="${escapeHtml(tr('delete', 'Delete'))}" aria-label="${escapeHtml(tr('delete', 'Delete'))}">
                     ${window.GilosUI.icon('dismiss', { size: 15 })}
                 </button>
             `;
@@ -6701,6 +6738,24 @@
                     } else {
                         inp.classList.remove('is-invalid');
                     }
+                    syncURIValidationHint();
+                });
+                inp.addEventListener('paste', (e) => {
+                    const text = e.clipboardData ? e.clipboardData.getData('text') : '';
+                    if (!text || !/[\r\n]/.test(text)) return;
+                    const lines = text.split(/[\r\n]+/).map(s => s.trim()).filter(Boolean);
+                    if (lines.length < 2) return;
+                    e.preventDefault();
+                    inp.value = lines[0];
+                    inp.classList.toggle('is-invalid', !validateRedirectURIClientSide(lines[0]));
+                    for (let i = 1; i < lines.length; i++) {
+                        addURIRow(lines[i], i === lines.length - 1);
+                        const lastInp = wrap.lastElementChild?.querySelector('.uri-input');
+                        if (lastInp) {
+                            lastInp.classList.toggle('is-invalid', !validateRedirectURIClientSide(lines[i]));
+                        }
+                    }
+                    clearClientModalError();
                     syncURIValidationHint();
                 });
                 inp.addEventListener('keydown', (e) => {
@@ -6806,7 +6861,10 @@
             copyToClipboard(clientIdVal, btn, tr('client_id_copied_msg', 'Client ID copied!'));
         }
 
-        async function openModal(id = null) {
+        let openingClientModal = false;
+        async function openModal(id = null, triggerBtn = null) {
+            if (openingClientModal) return;
+            openingClientModal = true;
             const form = document.getElementById('client-form');
             form.reset();
             _editingClientType = '';
@@ -6830,8 +6888,11 @@
                 if (rc) { rc.checked = false; rc.disabled = true; }
             });
 
-            if (id) {
-                try {
+            try {
+                if (id) {
+                    if (triggerBtn && window.GilosUI) {
+                        window.GilosUI.setButtonLoading(triggerBtn, true, tr('loading', 'Loading...'));
+                    }
                     const response = await fetch(`/clients/edit?id=${id}`);
                     if (!response.ok) throw new Error(tr('failed_load_client', 'Failed to load client'));
                     const rawClient = await parseJSONSafe(response, tr('failed_load_client', 'Failed to load client'));
@@ -6856,24 +6917,28 @@
                         const rc = document.getElementById('req-' + s);
                         if (sc) { sc.checked = true; if (rc) { rc.disabled = false; rc.checked = reqScopes.includes(s); } }
                     });
-                } catch (err) {
-                    window.GilosUI.toast(err.message, 'error');
-                    return;
+                } else {
+                    setRedirectURIs(['']);
+                    const oidcCheckbox = document.getElementById('scope-openid');
+                    if (oidcCheckbox) {
+                        oidcCheckbox.checked = true;
+                        toggleRequired(oidcCheckbox, 'openid');
+                    }
                 }
-            } else {
-                setRedirectURIs(['']);
-                const oidcCheckbox = document.getElementById('scope-openid');
-                if (oidcCheckbox) {
-                    oidcCheckbox.checked = true;
-                    toggleRequired(oidcCheckbox, 'openid');
+                updateClientLogoPreview();
+                updateClientTypeHint();
+                syncClientScopeCount();
+                showModal('client-modal');
+                const nameInput = document.getElementById('name');
+                if (nameInput) setTimeout(() => nameInput.focus(), 50);
+            } catch (err) {
+                window.GilosUI.toast(err.message, 'error');
+            } finally {
+                openingClientModal = false;
+                if (triggerBtn && window.GilosUI) {
+                    window.GilosUI.setButtonLoading(triggerBtn, false);
                 }
             }
-            updateClientLogoPreview();
-            updateClientTypeHint();
-            syncClientScopeCount();
-            showModal('client-modal');
-            const nameInput = document.getElementById('name');
-            if (nameInput) setTimeout(() => nameInput.focus(), 50);
         }
 
         function closeModal() {

@@ -374,8 +374,12 @@ func TestRenderedHTMLHeadStructureAndOAuthAvatar(t *testing.T) {
 		`id="delete-id-group"`,
 		`class="form-actions"`,
 		`id="names-dirty-pill"`,
+		`id="first-name-status-msg"`,
 		`id="phone-status-msg"`,
 		"syncPhoneHint",
+		"handleSecurityCheckupAction",
+		"openingClientModal",
+		"addEventListener('paste'",
 	} {
 		if !strings.Contains(homePolishOut, needle) {
 			t.Errorf("rendered home.html missing expected UX enhancement hook %q", needle)
