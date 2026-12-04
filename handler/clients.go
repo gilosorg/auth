@@ -3,10 +3,12 @@ package handler
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"gilosauth/config"
 	"gilosauth/database"
 	"gilosauth/middleware"
+	"gilosauth/storage"
 	"gilosauth/utils"
 	"net/http"
 	"strconv"
@@ -344,7 +346,120 @@ func DeleteClientHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	storage.CleanupOwnerIcons(r.Context(), storage.Media, storage.ClientIconPrefix, client.ID, "", client.Icon)
 	database.LogAuditEventWithUserID(database.AuditClientDeleted, userID, r, fmt.Sprintf("deleted OAuth client %d (%s)", client.ID, client.Name))
+
+	utils.WriteJSONResponse(w, http.StatusOK, map[string]bool{"success": true})
+}
+
+func resolveOwnedClientFromRequest(w http.ResponseWriter, r *http.Request, userID uint64, queryIDOverride string) (database.Client, bool) {
+	clientIDStr := strings.TrimSpace(queryIDOverride)
+	if clientIDStr == "" {
+		clientIDStr = strings.TrimSpace(r.URL.Query().Get("id"))
+	}
+	if clientIDStr == "" {
+		clientIDStr = strings.TrimSpace(r.FormValue("client_id"))
+	}
+	if clientIDStr == "" {
+		utils.WriteJSONResponse(w, http.StatusBadRequest, map[string]string{"error": "client ID is required"})
+		return database.Client{}, false
+	}
+
+	clientID, err := strconv.ParseUint(clientIDStr, 10, 64)
+	if err != nil {
+		utils.WriteJSONResponse(w, http.StatusBadRequest, map[string]string{"error": "invalid client ID"})
+		return database.Client{}, false
+	}
+
+	var client database.Client
+	if err := database.DB.Where("id = ? AND user_id = ?", clientID, userID).First(&client).Error; err != nil {
+		utils.WriteJSONResponse(w, http.StatusNotFound, map[string]string{"error": "client not found or unauthorized"})
+		return database.Client{}, false
+	}
+	return client, true
+}
+
+// ClientIconUpdateHandler validates and stores an optional logo image for an owned OAuth client.
+func ClientIconUpdateHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		utils.WriteJSONResponse(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+
+	userID, err := middleware.GetUserID(r)
+	if err != nil {
+		utils.WriteJSONResponse(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+
+	queryID := r.URL.Query().Get("id")
+	r.Body = http.MaxBytesReader(w, r.Body, 576*1024)
+	if err := r.ParseMultipartForm(576 * 1024); err != nil {
+		utils.WriteJSONResponse(w, http.StatusBadRequest, map[string]string{"error": "file too large (max 512KB)"})
+		return
+	}
+
+	client, ok := resolveOwnedClientFromRequest(w, r, userID, queryID)
+	if !ok {
+		return
+	}
+
+	file, _, err := r.FormFile("icon")
+	if err != nil {
+		utils.WriteJSONResponse(w, http.StatusBadRequest, map[string]string{"error": "no file uploaded"})
+		return
+	}
+	defer file.Close()
+
+	filename, imgBytes, contentType, err := utils.ProcessClientIcon(file, client.ID)
+	if err != nil {
+		status := http.StatusBadRequest
+		var procErr *utils.AvatarProcessError
+		if errors.As(err, &procErr) && procErr.Internal {
+			status = http.StatusInternalServerError
+		}
+		utils.WriteJSONResponse(w, status, map[string]string{"error": err.Error()})
+		return
+	}
+
+	iconURL, err := storage.UploadAndRotateIcon(r.Context(), storage.Media, storage.ClientIconPrefix, client.ID, filename, imgBytes, contentType, client.Icon, func(newURL string) error {
+		return database.DB.Model(&database.Client{}).Where("id = ? AND user_id = ?", client.ID, userID).Update("icon", newURL).Error
+	})
+	if err != nil {
+		utils.WriteJSONResponse(w, http.StatusInternalServerError, map[string]string{"error": "failed to store client logo"})
+		return
+	}
+
+	database.LogAuditEventWithUserID(database.AuditClientUpdated, userID, r, fmt.Sprintf("updated logo for OAuth client %d", client.ID))
+	utils.WriteJSONResponse(w, http.StatusOK, map[string]interface{}{"success": true, "icon_url": iconURL})
+}
+
+// ClientIconDeleteHandler removes the optional logo image from an owned OAuth client and cleans R2.
+func ClientIconDeleteHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost && r.Method != http.MethodDelete {
+		utils.WriteJSONResponse(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+
+	userID, err := middleware.GetUserID(r)
+	if err != nil {
+		utils.WriteJSONResponse(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+
+	client, ok := resolveOwnedClientFromRequest(w, r, userID, "")
+	if !ok {
+		return
+	}
+
+	prevIcon := client.Icon
+	if err := database.DB.Model(&database.Client{}).Where("id = ? AND user_id = ?", client.ID, userID).Update("icon", "").Error; err != nil {
+		utils.WriteJSONResponse(w, http.StatusInternalServerError, map[string]string{"error": "failed to remove client logo"})
+		return
+	}
+
+	storage.CleanupOwnerIcons(r.Context(), storage.Media, storage.ClientIconPrefix, client.ID, "", prevIcon)
+	database.LogAuditEventWithUserID(database.AuditClientUpdated, userID, r, fmt.Sprintf("removed logo for OAuth client %d", client.ID))
 
 	utils.WriteJSONResponse(w, http.StatusOK, map[string]bool{"success": true})
 }

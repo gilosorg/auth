@@ -8,8 +8,14 @@ import (
 	"gorm.io/gorm"
 )
 
-// CleanupUserMediaFunc removes any external media objects owned by a purged user.
-var CleanupUserMediaFunc func(userID uint64, iconRef string)
+// PurgedClientMedia captures external logo references for clients deleted during user purge.
+type PurgedClientMedia struct {
+	ID   uint64
+	Icon string
+}
+
+// CleanupUserMediaFunc removes any external media objects owned by a purged user and their clients.
+var CleanupUserMediaFunc func(userID uint64, iconRef string, clients []PurgedClientMedia)
 
 // DeletionGracePeriod is the duration a deletion request remains pending before execution.
 const DeletionGracePeriod = 30 * 24 * time.Hour
@@ -145,6 +151,7 @@ func (r *AccountDeletionRequest) DaysRemaining() int {
 // This is the destructive operation that runs after the grace period expires.
 func PurgeUserData(db *gorm.DB, userID uint64) error {
 	var iconRef string
+	var purgedClients []PurgedClientMedia
 	err := db.Transaction(func(tx *gorm.DB) error {
 		_ = tx.Model(&User{}).Where("id = ?", userID).Select("icon").Scan(&iconRef).Error
 
@@ -154,9 +161,15 @@ func PurgeUserData(db *gorm.DB, userID uint64) error {
 		}
 
 		// 2. Delete all client sessions for OAuth clients owned by this user
-		var clientIDs []uint64
-		if err := tx.Model(&Client{}).Where("user_id = ?", userID).Pluck("id", &clientIDs).Error; err != nil {
+		var ownedClients []Client
+		if err := tx.Select("id", "icon").Where("user_id = ?", userID).Find(&ownedClients).Error; err != nil {
 			return fmt.Errorf("failed to find clients: %w", err)
+		}
+		clientIDs := make([]uint64, len(ownedClients))
+		purgedClients = make([]PurgedClientMedia, len(ownedClients))
+		for i, c := range ownedClients {
+			clientIDs[i] = c.ID
+			purgedClients[i] = PurgedClientMedia{ID: c.ID, Icon: c.Icon}
 		}
 		if len(clientIDs) > 0 {
 			if err := tx.Where("client_id IN ?", clientIDs).Delete(&Session{}).Error; err != nil {
@@ -200,9 +213,9 @@ func PurgeUserData(db *gorm.DB, userID uint64) error {
 		return err
 	}
 
-	// Clean up user avatar objects from external storage after database purge commits
+	// Clean up user avatar and owned client logos from external storage after database purge commits
 	if CleanupUserMediaFunc != nil {
-		CleanupUserMediaFunc(userID, iconRef)
+		CleanupUserMediaFunc(userID, iconRef, purgedClients)
 	}
 
 	return nil

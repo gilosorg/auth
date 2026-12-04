@@ -71,8 +71,12 @@ func setupHandlerTestEnv(t *testing.T) *testEnv {
 	config.Version = "v1.0.0-test"
 	config.R2PublicURL = ""
 	storage.Media = storage.NewMemoryStore("")
-	database.CleanupUserMediaFunc = func(userID uint64, iconRef string) {
-		storage.CleanupUserAvatars(context.Background(), storage.Media, userID, "", iconRef)
+	database.CleanupUserMediaFunc = func(userID uint64, iconRef string, clients []database.PurgedClientMedia) {
+		ctx := context.Background()
+		storage.CleanupUserAvatars(ctx, storage.Media, userID, "", iconRef)
+		for _, c := range clients {
+			storage.CleanupOwnerIcons(ctx, storage.Media, storage.ClientIconPrefix, c.ID, "", c.Icon)
+		}
 	}
 
 	if err := i18n.Init(); err != nil {
@@ -145,6 +149,11 @@ func setupHandlerTestEnv(t *testing.T) *testEnv {
 	mux.HandleFunc("POST /auth/logout", LogoutHandler)
 	mux.HandleFunc("GET /clients", middleware.RequireCookieToken(ClientsHandler))
 	mux.HandleFunc("POST /clients", middleware.RequireCookieToken(ClientsHandler))
+	mux.HandleFunc("POST /clients/icon", middleware.RequireCookieToken(ClientIconUpdateHandler))
+	mux.HandleFunc("DELETE /clients/icon", middleware.RequireCookieToken(ClientIconDeleteHandler))
+	mux.HandleFunc("POST /clients/icon/delete", middleware.RequireCookieToken(ClientIconDeleteHandler))
+	mux.HandleFunc("POST /clients/delete", middleware.RequireCookieToken(DeleteClientHandler))
+	mux.HandleFunc("GET /sessions", middleware.RequireCookieToken(SessionsHandler))
 	mux.HandleFunc("GET /o/authorize", middleware.RequireCookieToken(OAuthAuthorizeHandler(tmpls)))
 	mux.HandleFunc("POST /o/authorize", middleware.RequireCookieToken(OAuthAuthorizeHandler(tmpls)))
 	mux.HandleFunc("POST /o/token", OAuthTokenHandler)

@@ -48,6 +48,7 @@ type Client struct {
 	Scopes          string     `gorm:"size:255"`                               // Comma-separated scopes
 	RequiredScopes  string     `gorm:"size:255"`                               // Comma-separated scopes that require user data
 	Name            string     `gorm:"size:100"`                               // Client name
+	Icon            string     `gorm:"size:255" json:"icon"`                   // Path or URL to optional client logo
 	CreatedAt       time.Time  `gorm:"autoCreateTime"`
 	UpdatedAt       time.Time  `gorm:"autoUpdateTime"`
 }
@@ -184,6 +185,7 @@ type ClientSummary struct {
 	ID   uint64 `json:"id"`
 	Name string `json:"name"`
 	Type string `json:"type"`
+	Icon string `json:"icon,omitempty"`
 }
 
 // SessionResponse is a safe DTO for API responses that excludes sensitive token data.
@@ -210,6 +212,7 @@ func (s *Session) ToResponse() SessionResponse {
 			ID:   s.Client.ID,
 			Name: s.Client.Name,
 			Type: s.Client.Type,
+			Icon: s.Client.Icon,
 		}
 	}
 	resp := SessionResponse{

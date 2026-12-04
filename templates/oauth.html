@@ -79,6 +79,21 @@
         font-size: 1rem;
         font-weight: 600;
         flex-shrink: 0;
+        overflow: hidden;
+    }
+
+    .oauth-app-badge.has-icon {
+        background: var(--surface-elevated);
+        border-color: var(--border-default);
+        padding: 4px;
+    }
+
+    .oauth-app-badge img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        border-radius: var(--radius-xs);
+        display: block;
     }
 
     .oauth-app-info {
@@ -496,7 +511,7 @@
             <!-- Step 1: Review Permissions & Consent -->
             <form id="consent-form" class="form-container">
                 <div class="oauth-app-card">
-                    <div class="oauth-app-badge" id="oauth-app-badge" data-app-name="{{.Client.Name}}">A</div>
+                    <div class="oauth-app-badge" id="oauth-app-badge" data-app-name="{{.Client.Name}}" data-app-icon="{{.Client.Icon}}">A</div>
                     <div class="oauth-app-info">
                         <div class="oauth-app-name">{{.Client.Name}}</div>
                         <div class="oauth-app-redirect">
@@ -590,11 +605,31 @@
             return window.GilosUI ? window.GilosUI.escapeHtml(str) : String(str || '');
         }
 
+        function mountBadgeImage(el, iconPath, fallbackText, activeClass) {
+            if (!el) return;
+            el.classList.remove(activeClass);
+            el.textContent = fallbackText;
+            if (!iconPath) return;
+            const img = document.createElement('img');
+            img.src = iconPath;
+            img.alt = '';
+            img.onerror = function () {
+                this.remove();
+                el.classList.remove(activeClass);
+                el.textContent = fallbackText;
+            };
+            el.textContent = '';
+            el.classList.add(activeClass);
+            el.appendChild(img);
+        }
+
         function initAppAndUserPresentation() {
             const appBadge = document.getElementById('oauth-app-badge');
             if (appBadge) {
                 const name = (appBadge.dataset.appName || 'A').trim();
-                appBadge.textContent = name ? name.charAt(0).toUpperCase() : 'A';
+                const initial = name ? name.charAt(0).toUpperCase() : 'A';
+                const appIcon = appBadge.dataset.appIcon || '';
+                mountBadgeImage(appBadge, appIcon, initial, 'has-icon');
             }
 
             const hostEl = document.getElementById('oauth-redirect-host');
@@ -613,16 +648,7 @@
             const avatarEl = document.getElementById('oauth-user-avatar');
             const iconPath = avatarEl && avatarEl.dataset ? avatarEl.dataset.icon : '';
             if (avatarEl && iconPath) {
-                const initialText = avatarEl.textContent.trim();
-                const img = document.createElement('img');
-                img.src = iconPath;
-                img.alt = '';
-                img.onerror = function () {
-                    this.remove();
-                    avatarEl.textContent = initialText;
-                };
-                avatarEl.textContent = '';
-                avatarEl.appendChild(img);
+                mountBadgeImage(avatarEl, iconPath, avatarEl.textContent.trim(), 'has-avatar');
             }
         }
 

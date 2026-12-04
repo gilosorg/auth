@@ -143,12 +143,17 @@ func GetOAuthInquiryHandler(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
+	clientPayload := map[string]interface{}{
+		"id":   client.ID,
+		"name": client.Name,
+		"type": client.Type,
+	}
+	if client.Icon != "" {
+		clientPayload["icon"] = client.Icon
+	}
+
 	response := map[string]interface{}{
-		"client": map[string]interface{}{
-			"id":   client.ID,
-			"name": client.Name,
-			"type": client.Type,
-		},
+		"client":           clientPayload,
 		"scopes":           scopes,
 		"redirect_uri":     redirectURI,
 		"mfa_totp_enabled": clientUser.MFATOTPEnabled,

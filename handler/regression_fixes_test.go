@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/color"
 	"image/jpeg"
+	"image/png"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -287,6 +288,7 @@ func TestRegressionAuthTargetAppNameAndOAuthTOTPResume(t *testing.T) {
 		UserID:       user.ID,
 		Type:         "public",
 		Name:         "Acme Music",
+		Icon:         "/media/client/icon/99_logo.png",
 		RedirectURIs: "myapp://callback,https://acme.example.com/cb",
 		Scopes:       "openid,profile",
 	}
@@ -307,6 +309,9 @@ func TestRegressionAuthTargetAppNameAndOAuthTOTPResume(t *testing.T) {
 	if !strings.Contains(recValid.Body.String(), `const serverTargetAppName = "Acme Music";`) {
 		t.Fatalf("expected valid target to resolve serverTargetAppName = Acme Music")
 	}
+	if !strings.Contains(recValid.Body.String(), `const serverTargetAppIcon = "/media/client/icon/99_logo.png";`) {
+		t.Fatalf("expected valid target to resolve serverTargetAppIcon")
+	}
 
 	unregisteredTarget := url.QueryEscape("/o/authorize?client_id=" + clientIDStr + "&redirect_uri=" + url.QueryEscape("https://evil.example.com/cb"))
 	reqBadRedir := httptest.NewRequest(http.MethodGet, "/?target="+unregisteredTarget, nil)
@@ -315,8 +320,8 @@ func TestRegressionAuthTargetAppNameAndOAuthTOTPResume(t *testing.T) {
 	if recBadRedir.Code != http.StatusOK {
 		t.Fatalf("GET / invalid redirect target = %d, want 200", recBadRedir.Code)
 	}
-	if strings.Contains(recBadRedir.Body.String(), "Acme Music") {
-		t.Fatalf("unregistered redirect_uri must not leak client name Acme Music")
+	if strings.Contains(recBadRedir.Body.String(), "Acme Music") || strings.Contains(recBadRedir.Body.String(), "99_logo.png") {
+		t.Fatalf("unregistered redirect_uri must not leak client name or icon")
 	}
 
 	cookie, csrfTok, _ := createNativeSessionCookie(t, user.ID)
@@ -521,4 +526,209 @@ func TestRegressionMediaR2UploadServeRotateAndPurge(t *testing.T) {
 		t.Fatalf("CSP missing R2PublicURL origin: %q", csp)
 	}
 	_ = storage.ErrNotFound
+}
+
+func makeSamplePNG(t *testing.T) []byte {
+	t.Helper()
+	img := image.NewNRGBA(image.Rect(0, 0, 16, 16))
+	img.SetNRGBA(0, 0, color.NRGBA{R: 0, G: 0, B: 0, A: 0})
+	img.SetNRGBA(8, 8, color.NRGBA{R: 0, G: 95, B: 184, A: 255})
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatalf("png.Encode: %v", err)
+	}
+	return buf.Bytes()
+}
+
+func TestRegressionClientIconLifecycleAndEdgeCases(t *testing.T) {
+	env := setupHandlerTestEnv(t)
+	owner := createTestUser(t, "clientowner1", "ValidPass123!", "active")
+	otherUser := createTestUser(t, "otheruser99", "ValidPass123!", "active")
+
+	ownerCookie, ownerCSRF, _ := createNativeSessionCookie(t, owner.ID)
+	otherCookie, otherCSRF, _ := createNativeSessionCookie(t, otherUser.ID)
+
+	svcClient := database.Client{
+		UserID:       owner.ID,
+		Type:         "public",
+		Name:         "Gilos Drive",
+		RedirectURIs: "https://drive.gilos.org/cb",
+		Scopes:       "openid,profile,user_manage_account",
+	}
+	if err := database.DB.Create(&svcClient).Error; err != nil {
+		t.Fatalf("create client: %v", err)
+	}
+
+	// Non-owner cannot upload or delete another user's client logo
+	unauthReq, _ := makeMultipartAvatarRequest(t, fmt.Sprintf("/clients/icon?id=%d", svcClient.ID), makeSamplePNG(t))
+	unauthReq.AddCookie(otherCookie)
+	unauthReq.Header.Set("X-CSRF-Token", otherCSRF)
+	unauthRec := httptest.NewRecorder()
+	env.mux.ServeHTTP(unauthRec, unauthReq)
+	if unauthRec.Code != http.StatusNotFound {
+		t.Fatalf("non-owner POST /clients/icon = %d, want 404", unauthRec.Code)
+	}
+
+	// Owner uploads transparent PNG logo
+	pngReq, _ := makeMultipartAvatarRequest(t, fmt.Sprintf("/clients/icon?id=%d", svcClient.ID), makeSamplePNG(t))
+	pngReq.AddCookie(ownerCookie)
+	pngReq.Header.Set("X-CSRF-Token", ownerCSRF)
+	pngRec := httptest.NewRecorder()
+	env.mux.ServeHTTP(pngRec, pngReq)
+	if pngRec.Code != http.StatusOK {
+		t.Fatalf("POST /clients/icon PNG = %d, want 200: %s", pngRec.Code, pngRec.Body.String())
+	}
+	var res1 map[string]interface{}
+	_ = json.Unmarshal(pngRec.Body.Bytes(), &res1)
+	logoURL1, _ := res1["icon_url"].(string)
+	if !strings.HasPrefix(logoURL1, "/media/client/icon/") || !strings.HasSuffix(logoURL1, ".png") {
+		t.Fatalf("unexpected client PNG icon_url %q", logoURL1)
+	}
+
+	// GET serves PNG cleanly, multi-ETag If-None-Match returns 304, invalid Range returns 416
+	getRec := httptest.NewRecorder()
+	env.mux.ServeHTTP(getRec, httptest.NewRequest(http.MethodGet, logoURL1, nil))
+	if getRec.Code != http.StatusOK || getRec.Header().Get("Content-Type") != "image/png" {
+		t.Fatalf("GET %s = %d ct=%q, want 200 image/png", logoURL1, getRec.Code, getRec.Header().Get("Content-Type"))
+	}
+	etag := getRec.Header().Get("ETag")
+	condReq := httptest.NewRequest(http.MethodGet, logoURL1, nil)
+	condReq.Header.Set("If-None-Match", `"stale-tag", W/`+etag)
+	condRec := httptest.NewRecorder()
+	env.mux.ServeHTTP(condRec, condReq)
+	if condRec.Code != http.StatusNotModified {
+		t.Fatalf("multi-ETag If-None-Match = %d, want 304", condRec.Code)
+	}
+	for _, badRange := range []string{"bytes=0-1,2-3", "bytes=999999-"} {
+		rngReq := httptest.NewRequest(http.MethodGet, logoURL1, nil)
+		rngReq.Header.Set("Range", badRange)
+		rngRec := httptest.NewRecorder()
+		env.mux.ServeHTTP(rngRec, rngReq)
+		if rngRec.Code != http.StatusRequestedRangeNotSatisfiable {
+			t.Fatalf("Range %q = %d, want 416", badRange, rngRec.Code)
+		}
+	}
+
+	// OAuth consent page & Sessions & Browserless inquiry API surface the uploaded logo
+	authGET := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/o/authorize?client_id=%d&redirect_uri=%s&response_type=code&scope=openid+profile&state=st1&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256",
+		svcClient.ID, url.QueryEscape("https://drive.gilos.org/cb")), nil)
+	authGET.AddCookie(ownerCookie)
+	authRec := httptest.NewRecorder()
+	env.mux.ServeHTTP(authRec, authGET)
+	if authRec.Code != http.StatusOK || !strings.Contains(authRec.Body.String(), fmt.Sprintf(`data-app-icon="%s"`, logoURL1)) {
+		t.Fatalf("GET /o/authorize missing uploaded client icon %q (status=%d)", logoURL1, authRec.Code)
+	}
+
+	accessToken, _ := issueAuthorizationCodeTokens(t, env.mux, ownerCookie, ownerCSRF, svcClient, "", "https://drive.gilos.org/cb", "openid profile user_manage_account")
+	sessReq := httptest.NewRequest(http.MethodGet, "/sessions", nil)
+	sessReq.AddCookie(ownerCookie)
+	sessRec := httptest.NewRecorder()
+	env.mux.ServeHTTP(sessRec, sessReq)
+	if sessRec.Code != http.StatusOK || !strings.Contains(sessRec.Body.String(), logoURL1) {
+		t.Fatalf("GET /sessions missing client logo %q: %d %s", logoURL1, sessRec.Code, sessRec.Body.String())
+	}
+
+	inqMux := http.NewServeMux()
+	inqMux.HandleFunc("GET /api/o/info", middleware.RequireAccessToken(middleware.RequireScope("user_manage_account", client.GetOAuthInquiryHandler)))
+	inqReq := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/api/o/info?client_id=%d&scope=openid+profile&redirect_uri=%s",
+		svcClient.ID, url.QueryEscape("https://drive.gilos.org/cb")), nil)
+	inqReq.Header.Set("Authorization", "Bearer "+accessToken)
+	inqRec := httptest.NewRecorder()
+	inqMux.ServeHTTP(inqRec, inqReq)
+	if inqRec.Code != http.StatusOK || !strings.Contains(inqRec.Body.String(), logoURL1) {
+		t.Fatalf("GET /api/o/info missing client icon: %d %s", inqRec.Code, inqRec.Body.String())
+	}
+
+	// Replace PNG with JPEG -> old PNG removed
+	jpgReq, _ := makeMultipartAvatarRequest(t, fmt.Sprintf("/clients/icon?id=%d", svcClient.ID), makeSampleJPEG(t, 90))
+	jpgReq.AddCookie(ownerCookie)
+	jpgReq.Header.Set("X-CSRF-Token", ownerCSRF)
+	jpgRec := httptest.NewRecorder()
+	env.mux.ServeHTTP(jpgRec, jpgReq)
+	if jpgRec.Code != http.StatusOK {
+		t.Fatalf("POST /clients/icon JPEG = %d, want 200", jpgRec.Code)
+	}
+	var res2 map[string]interface{}
+	_ = json.Unmarshal(jpgRec.Body.Bytes(), &res2)
+	logoURL2, _ := res2["icon_url"].(string)
+	oldCheck := httptest.NewRecorder()
+	env.mux.ServeHTTP(oldCheck, httptest.NewRequest(http.MethodGet, logoURL1, nil))
+	if oldCheck.Code != http.StatusNotFound {
+		t.Fatalf("expected replaced client PNG %s removed from storage, got %d", logoURL1, oldCheck.Code)
+	}
+
+	// Delete optional logo without deleting client
+	delLogoReq := httptest.NewRequest(http.MethodDelete, fmt.Sprintf("/clients/icon?id=%d", svcClient.ID), nil)
+	delLogoReq.AddCookie(ownerCookie)
+	delLogoReq.Header.Set("X-CSRF-Token", ownerCSRF)
+	delLogoRec := httptest.NewRecorder()
+	env.mux.ServeHTTP(delLogoRec, delLogoReq)
+	if delLogoRec.Code != http.StatusOK {
+		t.Fatalf("DELETE /clients/icon = %d, want 200: %s", delLogoRec.Code, delLogoRec.Body.String())
+	}
+	afterLogoCheck := httptest.NewRecorder()
+	env.mux.ServeHTTP(afterLogoCheck, httptest.NewRequest(http.MethodGet, logoURL2, nil))
+	if afterLogoCheck.Code != http.StatusNotFound {
+		t.Fatalf("expected removed client logo %s deleted from storage, got %d", logoURL2, afterLogoCheck.Code)
+	}
+
+	// Re-upload logo and verify DeleteClientHandler AND PurgeUserData remove client logos
+	pngReq2, _ := makeMultipartAvatarRequest(t, fmt.Sprintf("/clients/icon?id=%d", svcClient.ID), makeSamplePNG(t))
+	pngReq2.AddCookie(ownerCookie)
+	pngReq2.Header.Set("X-CSRF-Token", ownerCSRF)
+	pngRec2 := httptest.NewRecorder()
+	env.mux.ServeHTTP(pngRec2, pngReq2)
+	if pngRec2.Code != http.StatusOK {
+		t.Fatalf("re-upload client logo = %d", pngRec2.Code)
+	}
+	var res3 map[string]interface{}
+	_ = json.Unmarshal(pngRec2.Body.Bytes(), &res3)
+	logoURL3, _ := res3["icon_url"].(string)
+
+	delClientReq := httptest.NewRequest(http.MethodPost, "/clients/delete", strings.NewReader(url.Values{"client_id": {fmt.Sprint(svcClient.ID)}}.Encode()))
+	delClientReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	delClientReq.Header.Set("X-CSRF-Token", ownerCSRF)
+	delClientReq.AddCookie(ownerCookie)
+	delClientRec := httptest.NewRecorder()
+	env.mux.ServeHTTP(delClientRec, delClientReq)
+	if delClientRec.Code != http.StatusOK {
+		t.Fatalf("POST /clients/delete = %d: %s", delClientRec.Code, delClientRec.Body.String())
+	}
+	afterDelClient := httptest.NewRecorder()
+	env.mux.ServeHTTP(afterDelClient, httptest.NewRequest(http.MethodGet, logoURL3, nil))
+	if afterDelClient.Code != http.StatusNotFound {
+		t.Fatalf("expected deleted client logo removed from storage, got %d", afterDelClient.Code)
+	}
+
+	// User purge cleans up owned client logos too
+	svcClient2 := database.Client{
+		UserID:       owner.ID,
+		Type:         "public",
+		Name:         "Gilos Notes",
+		RedirectURIs: "https://notes.gilos.org/cb",
+		Scopes:       "openid,profile",
+	}
+	if err := database.DB.Create(&svcClient2).Error; err != nil {
+		t.Fatalf("create client 2: %v", err)
+	}
+	pngReq3, _ := makeMultipartAvatarRequest(t, fmt.Sprintf("/clients/icon?id=%d", svcClient2.ID), makeSamplePNG(t))
+	pngReq3.AddCookie(ownerCookie)
+	pngReq3.Header.Set("X-CSRF-Token", ownerCSRF)
+	pngRec3 := httptest.NewRecorder()
+	env.mux.ServeHTTP(pngRec3, pngReq3)
+	if pngRec3.Code != http.StatusOK {
+		t.Fatalf("upload client 2 logo = %d", pngRec3.Code)
+	}
+	var res4 map[string]interface{}
+	_ = json.Unmarshal(pngRec3.Body.Bytes(), &res4)
+	logoURL4, _ := res4["icon_url"].(string)
+
+	if err := database.PurgeUserData(database.DB, owner.ID); err != nil {
+		t.Fatalf("PurgeUserData: %v", err)
+	}
+	afterPurge := httptest.NewRecorder()
+	env.mux.ServeHTTP(afterPurge, httptest.NewRequest(http.MethodGet, logoURL4, nil))
+	if afterPurge.Code != http.StatusNotFound {
+		t.Fatalf("expected purged owner's client logo %s deleted from storage, got %d", logoURL4, afterPurge.Code)
+	}
 }

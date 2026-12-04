@@ -571,5 +571,13 @@
   "failed": "Request failed",
   "security_block_active": "Your account is temporarily blocked for security until %s.",
   "resend_in": "Resend in %ds",
-  "session_expired_refresh": "Security session expired. Refreshing page..."
+  "session_expired_refresh": "Security session expired. Refreshing page...",
+  "client_icon": "App logo (optional)",
+  "upload_logo": "Upload logo",
+  "change_logo": "Change logo",
+  "remove_logo": "Remove",
+  "logo_requirements": "Square PNG or JPEG up to 512 KB. Transparency supported.",
+  "file_too_large_logo": "Logo exceeds 512 KB limit.",
+  "failed_upload_logo": "Failed to upload app logo",
+  "logo_removed": "App logo removed"
 }

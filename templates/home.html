@@ -1738,6 +1738,75 @@
         flex-shrink: 0;
         font-size: 0.9rem;
         font-weight: 600;
+        overflow: hidden;
+    }
+
+    .entity-icon.has-logo {
+        background: var(--surface-elevated);
+        border-color: var(--border-default);
+        padding: 4px;
+    }
+
+    .entity-icon img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        border-radius: var(--radius-xs);
+        display: block;
+    }
+
+    .client-logo-picker {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 12px 14px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-subtle);
+        background: var(--surface-subtle);
+        flex-wrap: wrap;
+    }
+
+    .client-logo-preview {
+        width: 52px;
+        height: 52px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-default);
+        background: var(--surface-elevated);
+        color: var(--accent);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        font-weight: 600;
+        flex-shrink: 0;
+        overflow: hidden;
+    }
+
+    .client-logo-preview.has-image {
+        padding: 4px;
+    }
+
+    .client-logo-preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        border-radius: var(--radius-xs);
+        display: block;
+    }
+
+    .client-logo-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+        flex: 1 1 200px;
+    }
+
+    .client-logo-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
     }
 
     .entity-card.is-current .entity-icon {
@@ -2672,8 +2741,22 @@
                 <input type="hidden" id="client-id" name="id">
                 <div class="modal-body">
                     <div class="field">
+                        <label>{{ index .T "client_icon" }}</label>
+                        <div class="client-logo-picker">
+                            <div class="client-logo-preview" id="client-logo-preview">A</div>
+                            <div class="client-logo-meta">
+                                <div class="client-logo-actions">
+                                    <input type="file" id="client-icon-file" class="hidden" accept="image/png,image/jpeg" onchange="handleClientIconSelect(event)">
+                                    <button type="button" class="btn btn-secondary btn-sm" id="client-icon-upload-btn" onclick="document.getElementById('client-icon-file').click()">{{ index .T "upload_logo" }}</button>
+                                    <button type="button" class="btn btn-ghost btn-sm hidden" id="client-icon-remove-btn" onclick="removePendingClientIcon()">{{ index .T "remove_logo" }}</button>
+                                </div>
+                                <span class="field-status-note">{{ index .T "logo_requirements" }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="field">
                         <label for="name">{{ index .T "client_name" }}</label>
-                        <input type="text" id="name" name="name" class="console-input" required placeholder="My App">
+                        <input type="text" id="name" name="name" class="console-input" required placeholder="My App" oninput="updateClientLogoPreview()">
                     </div>
                     <div class="field">
                         <label for="type">{{ index .T "client_type" }}</label>
@@ -2859,7 +2942,7 @@
                 <div class="crop-stage">
                     <img id="crop-image" src="" alt="" style="max-width:100%;display:block;">
                 </div>
-                <p class="field-status-note" style="margin-top:8px;">{{ index .T "photo_requirements" }}</p>
+                <p class="field-status-note" id="crop-requirements" style="margin-top:8px;">{{ index .T "photo_requirements" }}</p>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" onclick="closeCropModal()">{{ index .T "cancel" }}</button>
@@ -4915,6 +4998,7 @@
                 const parsedUA = window.GilosUI.parseUserAgent(session.device_info);
                 const devIcon = window.GilosUI.getDeviceIconSvg(parsedUA.deviceType, 18);
                 const appName = session.client && session.client.name ? session.client.name : '';
+                const appIcon = session.type !== 'native' && session.client && session.client.icon ? session.client.icon : '';
                 const headline = appName || parsedUA.shortLabel || `${tr('session', 'Session')} #${session.id}`;
                 const subType = session.type === 'native'
                     ? tr('web_session', 'Account session')
@@ -4928,7 +5012,10 @@
                     <article class="entity-card ${isCurrent ? 'is-current' : ''}">
                         <div class="entity-head">
                             <div class="entity-head-left">
-                                <span class="entity-icon">${devIcon}</span>
+                                <span class="entity-icon ${appIcon ? 'has-logo' : ''}">
+                                    ${appIcon ? `<img src="${escapeHtml(appIcon)}" alt="" onerror="const p=this.parentElement;this.remove();if(p){p.classList.remove('has-logo');const fb=p.querySelector('.entity-icon-fallback');if(fb)fb.style.display='inline-flex';}">` : ''}
+                                    <span class="entity-icon-fallback" style="display:${appIcon ? 'none' : 'inline-flex'};align-items:center;justify-content:center;">${devIcon}</span>
+                                </span>
                                 <div class="entity-title-wrap">
                                     <div class="entity-title" title="${escapeHtml(headline)}">${escapeHtml(headline)}</div>
                                     <div class="entity-subtitle" title="${escapeHtml(session.device_info || '')}">
@@ -5034,6 +5121,7 @@
                 id: Number(c.id ?? c.ID ?? 0),
                 user_id: Number(c.user_id ?? c.UserID ?? 0),
                 name: String(c.name ?? c.Name ?? ''),
+                icon: String(c.icon ?? c.Icon ?? ''),
                 type: String(c.type ?? c.Type ?? 'public').toLowerCase(),
                 redirect_uris: String(c.redirect_uris ?? c.RedirectURIs ?? ''),
                 scopes: String(c.scopes ?? c.Scopes ?? ''),
@@ -5187,12 +5275,16 @@
                 const reqScopes = (c.required_scopes || '').split(',').map(s => s.trim()).filter(Boolean);
                 const createdRel = c.created_at ? window.GilosUI.formatRelativeTime(c.created_at, T) : '';
                 const createdExact = c.created_at ? window.GilosUI.formatExactTime(c.created_at) : '';
+                const initialChar = escapeHtml((c.name || 'A').charAt(0).toUpperCase());
 
                 return `
                     <article class="entity-card">
                         <div class="entity-head">
                             <div class="entity-head-left">
-                                <span class="entity-icon">${escapeHtml((c.name || 'A').charAt(0).toUpperCase())}</span>
+                                <span class="entity-icon ${c.icon ? 'has-logo' : ''}">
+                                    ${c.icon ? `<img src="${escapeHtml(c.icon)}" alt="" onerror="const p=this.parentElement;this.remove();if(p){p.classList.remove('has-logo');const fb=p.querySelector('.entity-icon-fallback');if(fb)fb.style.display='inline-flex';}">` : ''}
+                                    <span class="entity-icon-fallback" style="display:${c.icon ? 'none' : 'inline-flex'};align-items:center;justify-content:center;">${initialChar}</span>
+                                </span>
                                 <div class="entity-title-wrap">
                                     <div class="entity-title" title="${escapeHtml(c.name)}">${escapeHtml(c.name)}</div>
                                     <div class="entity-subtitle">
@@ -5331,10 +5423,80 @@
             return Array.from(new Set(list));
         }
 
+        let _editingClientIcon = '';
+        let pendingClientIconBlob = null;
+        let pendingClientIconFilename = 'logo.png';
+        let pendingClientIconPreviewUrl = '';
+        let pendingRemoveClientIcon = false;
+
+        function resetClientLogoState() {
+            _editingClientIcon = '';
+            pendingClientIconBlob = null;
+            pendingClientIconFilename = 'logo.png';
+            pendingRemoveClientIcon = false;
+            if (pendingClientIconPreviewUrl) {
+                URL.revokeObjectURL(pendingClientIconPreviewUrl);
+                pendingClientIconPreviewUrl = '';
+            }
+            const fileEl = document.getElementById('client-icon-file');
+            if (fileEl) fileEl.value = '';
+        }
+
+        function updateClientLogoPreview() {
+            const previewEl = document.getElementById('client-logo-preview');
+            const uploadBtn = document.getElementById('client-icon-upload-btn');
+            const removeBtn = document.getElementById('client-icon-remove-btn');
+            if (!previewEl) return;
+
+            const nameVal = (document.getElementById('name')?.value || '').trim();
+            const fallbackChar = (nameVal || 'A').charAt(0).toUpperCase();
+            const activeSrc = pendingClientIconPreviewUrl || (!pendingRemoveClientIcon ? _editingClientIcon : '');
+
+            previewEl.classList.toggle('has-image', Boolean(activeSrc));
+            if (activeSrc) {
+                const img = document.createElement('img');
+                img.src = activeSrc;
+                img.alt = '';
+                img.onerror = function () {
+                    this.remove();
+                    previewEl.classList.remove('has-image');
+                    previewEl.textContent = fallbackChar;
+                };
+                previewEl.textContent = '';
+                previewEl.appendChild(img);
+            } else {
+                previewEl.textContent = fallbackChar;
+            }
+
+            if (uploadBtn) {
+                uploadBtn.textContent = activeSrc ? tr('change_logo', 'Change logo') : tr('upload_logo', 'Upload logo');
+            }
+            if (removeBtn) {
+                removeBtn.classList.toggle('hidden', !activeSrc);
+            }
+        }
+
+        function handleClientIconSelect(event) {
+            const file = event.target.files[0];
+            event.target.value = '';
+            openCropModalForFile(file, 'client');
+        }
+
+        function removePendingClientIcon() {
+            if (pendingClientIconPreviewUrl) {
+                URL.revokeObjectURL(pendingClientIconPreviewUrl);
+                pendingClientIconPreviewUrl = '';
+            }
+            pendingClientIconBlob = null;
+            pendingRemoveClientIcon = true;
+            updateClientLogoPreview();
+        }
+
         async function openModal(id = null) {
             const form = document.getElementById('client-form');
             form.reset();
             _editingClientType = '';
+            resetClientLogoState();
             document.getElementById('client-id').value = id ? String(id) : '';
             document.getElementById('modal-title').textContent = id ? tr('edit_client', 'Edit Client') : tr('create_new_client', 'Create New Client');
             populateClientScopeDescriptions();
@@ -5352,6 +5514,7 @@
                     const rawClient = await parseJSONSafe(response, tr('failed_load_client', 'Failed to load client'));
                     const c = normalizeClient(rawClient) || {};
                     _editingClientType = c.type || '';
+                    _editingClientIcon = c.icon || '';
                     document.getElementById('name').value = c.name || '';
                     document.getElementById('type').value = _editingClientType;
                     setRedirectURIs((c.redirect_uris || '').split(',').map(u => u.trim()).filter(Boolean));
@@ -5374,11 +5537,13 @@
                     toggleRequired(oidcCheckbox, 'openid');
                 }
             }
+            updateClientLogoPreview();
             updateClientTypeHint();
             showModal('client-modal');
         }
 
         function closeModal() {
+            resetClientLogoState();
             hideModal('client-modal');
         }
 
@@ -5424,9 +5589,34 @@
                 const response = await fetch(url, { method: 'POST', body: params });
                 const data = await parseJSONSafe(response, tr('failed_save_client', 'Failed to save client'));
                 if (!data.success) throw new Error(data.error || tr('failed_save_client', 'Failed to save client'));
+
+                const savedClientID = id || String(data.client_id || '');
+                let logoWarnMsg = '';
+                if (savedClientID && pendingClientIconBlob) {
+                    const iconForm = new FormData();
+                    iconForm.append('icon', pendingClientIconBlob, pendingClientIconFilename || 'logo.png');
+                    const iconResp = await fetch(`/clients/icon?id=${encodeURIComponent(savedClientID)}`, {
+                        method: 'POST',
+                        body: iconForm
+                    });
+                    const iconData = await parseJSONSafe(iconResp, tr('failed_upload_logo', 'Failed to upload app logo'));
+                    if (!iconResp.ok || !iconData.success) {
+                        logoWarnMsg = iconData.error || tr('failed_upload_logo', 'Failed to upload app logo');
+                    }
+                } else if (id && pendingRemoveClientIcon && _editingClientIcon) {
+                    const delResp = await fetch(`/clients/icon/delete?id=${encodeURIComponent(id)}`, { method: 'POST' });
+                    const delData = await parseJSONSafe(delResp, tr('failed_save_client', 'Failed to save client'));
+                    if (!delResp.ok || !delData.success) {
+                        logoWarnMsg = delData.error || tr('failed_save_client', 'Failed to save client');
+                    }
+                }
+
                 closeModal();
                 loadClients();
                 window.GilosUI.toast(id ? tr('client_updated_msg', 'Client updated successfully') : tr('client_created_msg', 'Client created successfully'), 'success');
+                if (logoWarnMsg) {
+                    window.GilosUI.toast(logoWarnMsg, 'warning');
+                }
                 if (data.client_secret) {
                     showSecretRevealModal({
                         secret: data.client_secret,
@@ -5594,15 +5784,28 @@
             syncHomeOtpActionState(containerId);
         }
 
-        // Avatar Crop & Upload
+        // Avatar & Client Logo Crop & Upload
         let cropper = null;
+        let cropTargetMode = 'user';
+
         function handleIconSelect(event) {
             const file = event.target.files[0];
             event.target.value = '';
+            openCropModalForFile(file, 'user');
+        }
+
+        function openCropModalForFile(file, mode = 'user') {
             if (!file) return;
             if (!file.type.startsWith('image/')) {
                 window.GilosUI.toast(tr('image_load_error', 'Failed to load selected image.'), 'error');
                 return;
+            }
+            cropTargetMode = mode === 'client' ? 'client' : 'user';
+            const reqEl = document.getElementById('crop-requirements');
+            if (reqEl) {
+                reqEl.textContent = cropTargetMode === 'client'
+                    ? tr('logo_requirements', 'Square PNG or JPEG up to 512 KB. Transparency supported.')
+                    : tr('photo_requirements', 'Square JPEG up to 100 KB.');
             }
             const reader = new FileReader();
             reader.onerror = () => {
@@ -5646,21 +5849,57 @@
             if (cropper) { cropper.destroy(); cropper = null; }
         }
 
+        async function exportCroppedBlob(canvas, preferPNG, maxBytes, sizeErrorMsg) {
+            if (preferPNG) {
+                const pngBlob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+                if (pngBlob && pngBlob.size <= maxBytes) {
+                    return { blob: pngBlob, filename: 'logo.png' };
+                }
+            }
+            let quality = 0.88;
+            let jpgBlob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', quality));
+            while (jpgBlob && jpgBlob.size > maxBytes && quality > 0.25) {
+                quality -= 0.12;
+                jpgBlob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', quality));
+            }
+            if (!jpgBlob || jpgBlob.size > maxBytes) {
+                throw new Error(sizeErrorMsg);
+            }
+            return { blob: jpgBlob, filename: preferPNG ? 'logo.jpg' : 'avatar.jpg' };
+        }
+
         async function saveCroppedIcon() {
             if (!cropper) return;
             const btn = document.getElementById('crop-save-btn');
             window.GilosUI.setButtonLoading(btn, true, tr('loading', 'Loading...'));
             try {
+                if (cropTargetMode === 'client') {
+                    const canvas = cropper.getCroppedCanvas({ width: 256, height: 256 });
+                    const { blob, filename } = await exportCroppedBlob(
+                        canvas,
+                        true,
+                        512 * 1024,
+                        tr('file_too_large_logo', 'Logo exceeds 512 KB limit.')
+                    );
+                    if (pendingClientIconPreviewUrl) {
+                        URL.revokeObjectURL(pendingClientIconPreviewUrl);
+                    }
+                    pendingClientIconBlob = blob;
+                    pendingClientIconFilename = filename;
+                    pendingClientIconPreviewUrl = URL.createObjectURL(blob);
+                    pendingRemoveClientIcon = false;
+                    closeCropModal();
+                    updateClientLogoPreview();
+                    return;
+                }
+
                 const canvas = cropper.getCroppedCanvas({ width: 400, height: 400 });
-                let quality = 0.88;
-                let blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', quality));
-                while (blob && blob.size > 100 * 1024 && quality > 0.25) {
-                    quality -= 0.12;
-                    blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', quality));
-                }
-                if (!blob || blob.size > 100 * 1024) {
-                    throw new Error(tr('file_too_large_avatar', 'Image exceeds 100 KB limit.'));
-                }
+                const { blob } = await exportCroppedBlob(
+                    canvas,
+                    false,
+                    100 * 1024,
+                    tr('file_too_large_avatar', 'Image exceeds 100 KB limit.')
+                );
                 const formData = new FormData();
                 formData.append('icon', blob, 'avatar.jpg');
                 const response = await fetch('/profile/icon', { method: 'POST', body: formData });

@@ -237,6 +237,7 @@ func AuthHandler(tmpls *template.Template) http.HandlerFunc {
 
 		target := utils.SanitizeRelativeTarget(r.URL.Query().Get("target"), "")
 		var targetAppName string
+		var targetAppIcon string
 		if target != "" {
 			if parsedTarget, err := url.Parse(target); err == nil && parsedTarget.Path == "/o/authorize" {
 				q := parsedTarget.Query()
@@ -246,6 +247,7 @@ func AuthHandler(tmpls *template.Template) http.HandlerFunc {
 					var client database.Client
 					if err := database.DB.Where("id = ?", cid).First(&client).Error; err == nil && client.HasRedirectURI(redir) {
 						targetAppName = client.Name
+						targetAppIcon = client.Icon
 					}
 				}
 			}
@@ -262,6 +264,7 @@ func AuthHandler(tmpls *template.Template) http.HandlerFunc {
 			"AppIDLabel":      config.AppIDLabel,
 			"AuthError":       authError,
 			"TargetAppName":   targetAppName,
+			"TargetAppIcon":   targetAppIcon,
 		}
 
 		// Buffer template execution to prevent partial writes on error

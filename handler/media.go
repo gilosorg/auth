@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-// ResolvePictureURL turns a relative or absolute user icon reference into a public image URL.
+// ResolvePictureURL turns a relative or absolute media icon reference into a public URL.
 func ResolvePictureURL(icon string) string {
 	trimmed := strings.TrimSpace(icon)
 	if trimmed == "" {
@@ -62,7 +62,13 @@ func MediaHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	obj, err := storage.Media.Get(r.Context(), key, r.Header.Get("Range"))
+	rangeHeader := strings.TrimSpace(r.Header.Get("Range"))
+	if rangeHeader != "" && (!strings.HasPrefix(rangeHeader, "bytes=") || strings.Contains(rangeHeader, ",")) {
+		http.Error(w, "invalid byte range", http.StatusRequestedRangeNotSatisfiable)
+		return
+	}
+
+	obj, err := storage.Media.Get(r.Context(), key, rangeHeader)
 	if err != nil {
 		writeMediaError(w, err)
 		return
@@ -89,6 +95,7 @@ func setMediaSecurityHeaders(w http.ResponseWriter, key string) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cross-Origin-Resource-Policy", "cross-origin")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
+	w.Header().Set("Access-Control-Allow-Methods", "GET, HEAD")
 	w.Header().Set("Accept-Ranges", "bytes")
 	w.Header().Set("Cache-Control", storage.MediaCacheControl)
 	w.Header().Set("Content-Disposition", fmt.Sprintf("inline; filename=%q", filepath.Base(key)))
@@ -98,7 +105,7 @@ func writeMediaMetaHeaders(w http.ResponseWriter, contentType string, contentLen
 	if contentType != "" {
 		w.Header().Set("Content-Type", contentType)
 	} else {
-		w.Header().Set("Content-Type", "image/jpeg")
+		w.Header().Set("Content-Type", "application/octet-stream")
 	}
 	if contentLength >= 0 {
 		w.Header().Set("Content-Length", fmt.Sprintf("%d", contentLength))
@@ -109,16 +116,27 @@ func writeMediaMetaHeaders(w http.ResponseWriter, contentType string, contentLen
 }
 
 func matchesIfNoneMatch(r *http.Request, etag string) bool {
-	if etag == "" {
+	header := strings.TrimSpace(r.Header.Get("If-None-Match"))
+	if header == "" || etag == "" {
 		return false
 	}
-	match := strings.TrimSpace(r.Header.Get("If-None-Match"))
-	return match != "" && (match == etag || match == "W/"+etag)
+	target := strings.TrimPrefix(strings.TrimSpace(etag), "W/")
+	for _, part := range strings.Split(header, ",") {
+		candidate := strings.TrimPrefix(strings.TrimSpace(part), "W/")
+		if candidate == "*" || candidate == target {
+			return true
+		}
+	}
+	return false
 }
 
 func writeMediaError(w http.ResponseWriter, err error) {
 	if errors.Is(err, storage.ErrNotFound) {
 		http.Error(w, "file not found", http.StatusNotFound)
+		return
+	}
+	if errors.Is(err, storage.ErrInvalidRange) {
+		http.Error(w, "invalid byte range", http.StatusRequestedRangeNotSatisfiable)
 		return
 	}
 	http.Error(w, "failed to load media object", http.StatusBadGateway)

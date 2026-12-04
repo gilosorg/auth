@@ -57,8 +57,12 @@ func main() {
 	if err := storage.InitR2(); err != nil {
 		log.Fatalf("Failed to initialize R2 object storage: %v", err)
 	}
-	database.CleanupUserMediaFunc = func(userID uint64, iconRef string) {
-		storage.CleanupUserAvatars(context.Background(), storage.Media, userID, "", iconRef)
+	database.CleanupUserMediaFunc = func(userID uint64, iconRef string, clients []database.PurgedClientMedia) {
+		ctx := context.Background()
+		storage.CleanupUserAvatars(ctx, storage.Media, userID, "", iconRef)
+		for _, c := range clients {
+			storage.CleanupOwnerIcons(ctx, storage.Media, storage.ClientIconPrefix, c.ID, "", c.Icon)
+		}
 	}
 
 	// Create a new ServeMux (supports method-based routing in Go 1.22+)
@@ -119,6 +123,9 @@ func main() {
 	mux.HandleFunc("POST /clients", middleware.RequireCookieToken(handler.ClientsHandler))
 	mux.HandleFunc("GET /clients/edit", middleware.RequireCookieToken(handler.EditClientHandler))
 	mux.HandleFunc("POST /clients/edit", middleware.RequireCookieToken(handler.EditClientHandler))
+	mux.HandleFunc("POST /clients/icon", middleware.RequireCookieToken(handler.ClientIconUpdateHandler))
+	mux.HandleFunc("DELETE /clients/icon", middleware.RequireCookieToken(handler.ClientIconDeleteHandler))
+	mux.HandleFunc("POST /clients/icon/delete", middleware.RequireCookieToken(handler.ClientIconDeleteHandler))
 	mux.HandleFunc("POST /clients/delete", middleware.RequireCookieToken(handler.DeleteClientHandler))
 	mux.HandleFunc("POST /clients/regenerate-secret", middleware.RequireCookieToken(handler.RegenerateSecretHandler))
 

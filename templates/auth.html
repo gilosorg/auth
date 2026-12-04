@@ -145,6 +145,15 @@
             max-width: 195px;
         }
 
+        .target-notice-icon {
+            width: 16px;
+            height: 16px;
+            border-radius: var(--radius-xs);
+            object-fit: contain;
+            flex-shrink: 0;
+            display: block;
+        }
+
         .identity-chip-wrap {
             display: flex;
             justify-content: center;
@@ -2422,6 +2431,7 @@
                     if (notice && destEl) {
                         const parsedDisplay = new URL(targetUrl, window.location.origin);
                         const serverTargetAppName = {{ .TargetAppName | json }};
+                        const serverTargetAppIcon = {{ .TargetAppIcon | json }};
                         let appNameHint = serverTargetAppName || parsedDisplay.searchParams.get('client_name') || '';
                         if (!appNameHint && parsedDisplay.pathname.startsWith('/o/authorize')) {
                             const redir = parsedDisplay.searchParams.get('redirect_uri') || '';
@@ -2435,6 +2445,14 @@
                             }
                         }
                         destEl.textContent = appNameHint || parsedDisplay.pathname.replace(/^\//, '') || parsedDisplay.host;
+                        if (serverTargetAppIcon) {
+                            const logoImg = document.createElement('img');
+                            logoImg.src = serverTargetAppIcon;
+                            logoImg.alt = '';
+                            logoImg.className = 'target-notice-icon';
+                            logoImg.onerror = function () { this.remove(); };
+                            notice.insertBefore(logoImg, destEl);
+                        }
                         notice.classList.remove('hidden');
                     }
                 } catch (error) {

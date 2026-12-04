@@ -571,5 +571,13 @@
   "failed": "So‘rov bajarilmadi",
   "security_block_active": "Hisobingiz xavfsizlik maqsadida %s gacha vaqtincha bloklandi.",
   "resend_in": "%d soniyadan keyin qayta yuborish",
-  "session_expired_refresh": "Xavfsizlik seansi yangilandi. Sahifa yangilanmoqda..."
+  "session_expired_refresh": "Xavfsizlik seansi yangilandi. Sahifa yangilanmoqda...",
+  "client_icon": "Ilova logotipi (ixtiyoriy)",
+  "upload_logo": "Logotip yuklash",
+  "change_logo": "Logotipni almashtirish",
+  "remove_logo": "O‘chirish",
+  "logo_requirements": "512 KB gacha kvadrat PNG yoki JPEG. Shaffof fon qo‘llab-quvvatlanadi.",
+  "file_too_large_logo": "Logotip hajmi 512 KB dan oshmasligi kerak.",
+  "failed_upload_logo": "Ilova logotipini yuklab bo‘lmadi",
+  "logo_removed": "Ilova logotipi o‘chirildi"
 }

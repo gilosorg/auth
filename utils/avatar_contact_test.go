@@ -158,3 +158,60 @@ func TestProcessAvatarJPEG(t *testing.T) {
 	}
 }
 
+func TestProcessClientIcon(t *testing.T) {
+	// Reject SVG XSS payload masquerading as image
+	svgPayload := []byte(`<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>`)
+	if _, _, _, err := ProcessClientIcon(bytes.NewReader(svgPayload), 7); err == nil {
+		t.Fatalf("expected SVG payload to be rejected")
+	}
+
+	// Reject >512KB payload
+	if _, _, _, err := ProcessClientIcon(bytes.NewReader(make([]byte, 512*1024+1)), 7); err == nil {
+		t.Fatalf("expected >512KB payload to be rejected")
+	}
+
+	// Preserve PNG transparency and strip trailing metadata bytes
+	img := image.NewNRGBA(image.Rect(0, 0, 24, 24))
+	img.SetNRGBA(0, 0, color.NRGBA{R: 0, G: 0, B: 0, A: 0})
+	img.SetNRGBA(12, 12, color.NRGBA{R: 0, G: 95, B: 184, A: 255})
+
+	var pngBuf bytes.Buffer
+	if err := png.Encode(&pngBuf, img); err != nil {
+		t.Fatalf("png.Encode: %v", err)
+	}
+	junk := []byte("TRAILING_METADATA_MUST_BE_STRIPPED")
+	pngBuf.Write(junk)
+
+	filename, outBytes, ct, err := ProcessClientIcon(&pngBuf, 7)
+	if err != nil {
+		t.Fatalf("ProcessClientIcon PNG failed: %v", err)
+	}
+	if ct != "image/png" || !strings.HasPrefix(filename, "7_") || !strings.HasSuffix(filename, ".png") {
+		t.Fatalf("unexpected PNG output meta: filename=%q ct=%q", filename, ct)
+	}
+	if bytes.Contains(outBytes, junk) {
+		t.Fatalf("expected re-encoded PNG to strip trailing junk bytes")
+	}
+	decoded, err := png.Decode(bytes.NewReader(outBytes))
+	if err != nil {
+		t.Fatalf("png.Decode: %v", err)
+	}
+	_, _, _, alpha := decoded.At(0, 0).RGBA()
+	if alpha != 0 {
+		t.Fatalf("expected transparent corner pixel alpha=0, got %d", alpha)
+	}
+
+	// Accept valid JPEG logo as well
+	var jpgBuf bytes.Buffer
+	if err := jpeg.Encode(&jpgBuf, img, &jpeg.Options{Quality: 85}); err != nil {
+		t.Fatalf("jpeg.Encode: %v", err)
+	}
+	jName, _, jCT, err := ProcessClientIcon(&jpgBuf, 7)
+	if err != nil {
+		t.Fatalf("ProcessClientIcon JPEG failed: %v", err)
+	}
+	if jCT != "image/jpeg" || !strings.HasSuffix(jName, ".jpg") {
+		t.Fatalf("unexpected JPEG output meta: filename=%q ct=%q", jName, jCT)
+	}
+}
+

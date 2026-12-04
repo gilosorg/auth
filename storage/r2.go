@@ -9,12 +9,15 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net"
+	"net/http"
 	"net/url"
 	"path"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"gilosauth/config"
 
@@ -29,12 +32,20 @@ import (
 const (
 	// UserIconPrefix is the object key prefix for user profile avatars.
 	UserIconPrefix = "user/icon/"
-	// MediaCacheControl marks immutable hashed-filename avatars as cacheable long-term.
+	// ClientIconPrefix is the object key prefix for OAuth client service logos.
+	ClientIconPrefix = "client/icon/"
+	// MediaCacheControl marks immutable hashed-filename media as cacheable long-term.
 	MediaCacheControl = "public, max-age=31536000, immutable"
+
+	defaultS3OpTimeout = 15 * time.Second
 )
 
-// ErrNotFound is returned when a requested object does not exist in storage.
-var ErrNotFound = errors.New("storage object not found")
+var (
+	// ErrNotFound is returned when a requested object does not exist in storage.
+	ErrNotFound = errors.New("storage object not found")
+	// ErrInvalidRange is returned when a client requests an unsatisfiable or malformed byte range.
+	ErrInvalidRange = errors.New("invalid byte range")
+)
 
 // ObjectMeta holds response metadata for a stored object.
 type ObjectMeta struct {
@@ -78,6 +89,12 @@ func InitR2() error {
 	if config.R2Endpoint == "" || config.R2AccessKeyID == "" || config.R2SecretAccessKey == "" || config.R2Bucket == "" {
 		return errors.New("R2 credentials are not configured (R2_ACCOUNT_ID/R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET)")
 	}
+	if config.R2PublicURL != "" {
+		parsed, err := url.ParseRequestURI(config.R2PublicURL)
+		if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+			return fmt.Errorf("invalid R2_PUBLIC_URL %q: must be a valid http or https URL", config.R2PublicURL)
+		}
+	}
 
 	client, err := NewR2Client(config.R2Endpoint, config.R2AccessKeyID, config.R2SecretAccessKey, config.R2Bucket, config.R2PublicURL)
 	if err != nil {
@@ -89,9 +106,27 @@ func InitR2() error {
 	return nil
 }
 
-// NewR2Client constructs an S3-compatible client targeting Cloudflare R2.
+// NewR2Client constructs a resilient S3-compatible client targeting Cloudflare R2.
 func NewR2Client(endpoint, accessKeyID, secretAccessKey, bucket, publicURL string) (*R2Client, error) {
+	httpClient := &http.Client{
+		Transport: &http.Transport{
+			Proxy: http.ProxyFromEnvironment,
+			DialContext: (&net.Dialer{
+				Timeout:   10 * time.Second,
+				KeepAlive: 30 * time.Second,
+			}).DialContext,
+			ForceAttemptHTTP2:     true,
+			MaxIdleConns:          100,
+			MaxIdleConnsPerHost:   20,
+			IdleConnTimeout:       90 * time.Second,
+			TLSHandshakeTimeout:   10 * time.Second,
+			ResponseHeaderTimeout: 15 * time.Second,
+			ExpectContinueTimeout: 1 * time.Second,
+		},
+	}
+
 	cfg, err := awsconfig.LoadDefaultConfig(context.Background(),
+		awsconfig.WithHTTPClient(httpClient),
 		awsconfig.WithCredentialsProvider(
 			credentials.NewStaticCredentialsProvider(accessKeyID, secretAccessKey, ""),
 		),
@@ -116,12 +151,25 @@ func NewR2Client(endpoint, accessKeyID, secretAccessKey, bucket, publicURL strin
 	}, nil
 }
 
+func withOpTimeout(ctx context.Context, d time.Duration) (context.Context, context.CancelFunc) {
+	if ctx == nil {
+		return context.WithTimeout(context.Background(), d)
+	}
+	if _, hasDeadline := ctx.Deadline(); hasDeadline {
+		return ctx, func() {}
+	}
+	return context.WithTimeout(ctx, d)
+}
+
 // Put uploads bytes under key with the supplied content type and cache headers.
 func (r *R2Client) Put(ctx context.Context, key string, data []byte, contentType, cacheControl string) error {
 	cleanKey := SanitizeKey(key)
 	if cleanKey == "" {
 		return errors.New("invalid object key")
 	}
+
+	opCtx, cancel := withOpTimeout(ctx, defaultS3OpTimeout)
+	defer cancel()
 
 	input := &s3.PutObjectInput{
 		Bucket:        aws.String(r.bucket),
@@ -134,7 +182,7 @@ func (r *R2Client) Put(ctx context.Context, key string, data []byte, contentType
 		input.CacheControl = aws.String(cacheControl)
 	}
 
-	if _, err := r.client.PutObject(ctx, input); err != nil {
+	if _, err := r.client.PutObject(opCtx, input); err != nil {
 		return fmt.Errorf("failed to upload object to R2: %w", err)
 	}
 	return nil
@@ -145,6 +193,9 @@ func (r *R2Client) Get(ctx context.Context, key, rangeHeader string) (*ObjectDat
 	cleanKey := SanitizeKey(key)
 	if cleanKey == "" {
 		return nil, ErrNotFound
+	}
+	if ctx == nil {
+		ctx = context.Background()
 	}
 
 	input := &s3.GetObjectInput{
@@ -185,7 +236,10 @@ func (r *R2Client) Head(ctx context.Context, key string) (*ObjectMeta, error) {
 		return nil, ErrNotFound
 	}
 
-	out, err := r.client.HeadObject(ctx, &s3.HeadObjectInput{
+	opCtx, cancel := withOpTimeout(ctx, defaultS3OpTimeout)
+	defer cancel()
+
+	out, err := r.client.HeadObject(opCtx, &s3.HeadObjectInput{
 		Bucket: aws.String(r.bucket),
 		Key:    aws.String(cleanKey),
 	})
@@ -212,7 +266,11 @@ func (r *R2Client) Delete(ctx context.Context, key string) error {
 	if cleanKey == "" {
 		return nil
 	}
-	_, err := r.client.DeleteObject(ctx, &s3.DeleteObjectInput{
+
+	opCtx, cancel := withOpTimeout(ctx, defaultS3OpTimeout)
+	defer cancel()
+
+	_, err := r.client.DeleteObject(opCtx, &s3.DeleteObjectInput{
 		Bucket: aws.String(r.bucket),
 		Key:    aws.String(cleanKey),
 	})
@@ -224,13 +282,16 @@ func (r *R2Client) Delete(ctx context.Context, key string) error {
 
 // List returns object keys matching prefix.
 func (r *R2Client) List(ctx context.Context, prefix string) ([]string, error) {
+	opCtx, cancel := withOpTimeout(ctx, defaultS3OpTimeout)
+	defer cancel()
+
 	var keys []string
 	paginator := s3.NewListObjectsV2Paginator(r.client, &s3.ListObjectsV2Input{
 		Bucket: aws.String(r.bucket),
 		Prefix: aws.String(prefix),
 	})
 	for paginator.HasMorePages() {
-		page, err := paginator.NextPage(ctx)
+		page, err := paginator.NextPage(opCtx)
 		if err != nil {
 			return nil, fmt.Errorf("failed to list R2 objects: %w", err)
 		}
@@ -260,8 +321,13 @@ func classifyS3Error(err error) error {
 		return fmt.Errorf("%w: %v", ErrNotFound, err)
 	}
 	var respErr *smithyhttp.ResponseError
-	if errors.As(err, &respErr) && respErr.HTTPStatusCode() == 404 {
-		return fmt.Errorf("%w: %v", ErrNotFound, err)
+	if errors.As(err, &respErr) {
+		switch respErr.HTTPStatusCode() {
+		case http.StatusNotFound:
+			return fmt.Errorf("%w: %v", ErrNotFound, err)
+		case http.StatusRequestedRangeNotSatisfiable:
+			return fmt.Errorf("%w: %v", ErrInvalidRange, err)
+		}
 	}
 	return err
 }
@@ -345,10 +411,19 @@ func SanitizeKey(raw string) string {
 	return cleaned
 }
 
-// IsPublicMediaKey enforces that HTTP media reads are scoped to public media prefixes.
+// IsPublicMediaKey enforces that HTTP media reads are scoped strictly to public icon prefixes.
 func IsPublicMediaKey(key string) bool {
 	clean := SanitizeKey(key)
-	return clean != "" && strings.HasPrefix(clean, UserIconPrefix) && len(clean) > len(UserIconPrefix)
+	if clean == "" {
+		return false
+	}
+	if strings.HasPrefix(clean, UserIconPrefix) && len(clean) > len(UserIconPrefix) {
+		return true
+	}
+	if strings.HasPrefix(clean, ClientIconPrefix) && len(clean) > len(ClientIconPrefix) {
+		return true
+	}
+	return false
 }
 
 // SanitizeFilename restricts a filename to safe path-free characters.
@@ -369,21 +444,20 @@ func SanitizeFilename(name string) string {
 	return out
 }
 
-// UserAvatarKey returns the canonical R2 key for a user's avatar filename.
-func UserAvatarKey(filename string) string {
-	return UserIconPrefix + SanitizeFilename(filename)
+// OwnerIconKey returns the canonical R2 key under prefix for filename.
+func OwnerIconKey(prefix, filename string) string {
+	return prefix + SanitizeFilename(filename)
 }
 
-// UploadAndRotateUserAvatar stores encoded JPEG avatar bytes in object storage,
-// runs persist with the resulting URL (rolling back the upload on DB error), and
-// removes superseded avatar objects for userID.
-func UploadAndRotateUserAvatar(ctx context.Context, store ObjectStore, userID uint64, filename string, data []byte, oldIconRef string, persist func(iconURL string) error) (string, error) {
+// UploadAndRotateIcon uploads an icon under prefix, persists its URL via persist (rolling
+// back the uploaded object if persistence fails), and deletes superseded icon objects for ownerID.
+func UploadAndRotateIcon(ctx context.Context, store ObjectStore, prefix string, ownerID uint64, filename string, data []byte, contentType, oldIconRef string, persist func(iconURL string) error) (string, error) {
 	if store == nil {
 		return "", errors.New("media storage is not initialized")
 	}
 
-	key := UserAvatarKey(filename)
-	if err := store.Put(ctx, key, data, "image/jpeg", MediaCacheControl); err != nil {
+	key := OwnerIconKey(prefix, filename)
+	if err := store.Put(ctx, key, data, contentType, MediaCacheControl); err != nil {
 		return "", err
 	}
 
@@ -393,24 +467,23 @@ func UploadAndRotateUserAvatar(ctx context.Context, store ObjectStore, userID ui
 		return "", err
 	}
 
-	CleanupUserAvatars(ctx, store, userID, key, oldIconRef)
+	CleanupOwnerIcons(ctx, store, prefix, ownerID, key, oldIconRef)
 	return iconURL, nil
 }
 
-// CleanupUserAvatars deletes old avatar objects for userID while preserving keepKey.
-func CleanupUserAvatars(ctx context.Context, store ObjectStore, userID uint64, keepKey, extraRef string) {
+// CleanupOwnerIcons deletes old icon objects belonging to ownerID under prefix while preserving keepKey.
+func CleanupOwnerIcons(ctx context.Context, store ObjectStore, prefix string, ownerID uint64, keepKey, extraRef string) {
 	if store == nil {
 		return
 	}
 
 	candidates := map[string]struct{}{}
-	prefix := fmt.Sprintf("%s%d_", UserIconPrefix, userID)
-	if keys, err := store.List(ctx, prefix); err == nil {
+	ownerPrefix := fmt.Sprintf("%s%d_", prefix, ownerID)
+	if keys, err := store.List(ctx, ownerPrefix); err == nil {
 		for _, k := range keys {
 			candidates[k] = struct{}{}
 		}
 	}
-	candidates[fmt.Sprintf("%s%d.jpg", UserIconPrefix, userID)] = struct{}{}
 
 	if extraKey := store.KeyFromRef(extraRef); extraKey != "" && IsPublicMediaKey(extraKey) {
 		candidates[extraKey] = struct{}{}
@@ -422,9 +495,19 @@ func CleanupUserAvatars(ctx context.Context, store ObjectStore, userID uint64, k
 			continue
 		}
 		if err := store.Delete(ctx, k); err != nil {
-			log.Printf("Warning: failed to remove old avatar object %s: %v", k, err)
+			log.Printf("Warning: failed to remove icon object %s: %v", k, err)
 		}
 	}
+}
+
+// UploadAndRotateUserAvatar stores encoded JPEG user avatar bytes and cleans up older avatar objects.
+func UploadAndRotateUserAvatar(ctx context.Context, store ObjectStore, userID uint64, filename string, data []byte, oldIconRef string, persist func(iconURL string) error) (string, error) {
+	return UploadAndRotateIcon(ctx, store, UserIconPrefix, userID, filename, data, "image/jpeg", oldIconRef, persist)
+}
+
+// CleanupUserAvatars deletes avatar objects belonging to userID while preserving keepKey.
+func CleanupUserAvatars(ctx context.Context, store ObjectStore, userID uint64, keepKey, extraRef string) {
+	CleanupOwnerIcons(ctx, store, UserIconPrefix, userID, keepKey, extraRef)
 }
 
 type memoryObject struct {
@@ -469,7 +552,7 @@ func (m *MemoryStore) Put(_ context.Context, key string, data []byte, contentTyp
 	return nil
 }
 
-// Get retrieves an object (with optional bytes=start-end range support) from memory.
+// Get retrieves an object (with single byte range validation) from memory.
 func (m *MemoryStore) Get(_ context.Context, key, rangeHeader string) (*ObjectData, error) {
 	cleanKey := SanitizeKey(key)
 	m.mu.RLock()
@@ -481,23 +564,43 @@ func (m *MemoryStore) Get(_ context.Context, key, rangeHeader string) (*ObjectDa
 
 	payload := obj.data
 	var contentRange string
-	if strings.HasPrefix(rangeHeader, "bytes=") {
+	if rangeHeader != "" {
+		if !strings.HasPrefix(rangeHeader, "bytes=") || strings.Contains(rangeHeader, ",") {
+			return nil, ErrInvalidRange
+		}
 		spec := strings.TrimPrefix(rangeHeader, "bytes=")
-		if parts := strings.SplitN(spec, "-", 2); len(parts) == 2 {
-			total := int64(len(payload))
+		parts := strings.SplitN(spec, "-", 2)
+		total := int64(len(payload))
+		if len(parts) != 2 || total == 0 {
+			return nil, ErrInvalidRange
+		}
+		if parts[0] == "" {
+			suffixLen, err := strconv.ParseInt(parts[1], 10, 64)
+			if err != nil || suffixLen <= 0 {
+				return nil, ErrInvalidRange
+			}
+			if suffixLen > total {
+				suffixLen = total
+			}
+			start := total - suffixLen
+			end := total - 1
+			payload = payload[start : end+1]
+			contentRange = fmt.Sprintf("bytes %d-%d/%d", start, end, total)
+		} else {
 			start, errStart := strconv.ParseInt(parts[0], 10, 64)
-			var end int64 = total - 1
-			errEnd := error(nil)
+			end := total - 1
+			var errEnd error
 			if parts[1] != "" {
 				end, errEnd = strconv.ParseInt(parts[1], 10, 64)
 			}
-			if errStart == nil && errEnd == nil && start >= 0 && start <= end && start < total {
-				if end >= total {
-					end = total - 1
-				}
-				payload = payload[start : end+1]
-				contentRange = fmt.Sprintf("bytes %d-%d/%d", start, end, total)
+			if errStart != nil || errEnd != nil || start < 0 || start >= total || end < start {
+				return nil, ErrInvalidRange
 			}
+			if end >= total {
+				end = total - 1
+			}
+			payload = payload[start : end+1]
+			contentRange = fmt.Sprintf("bytes %d-%d/%d", start, end, total)
 		}
 	}
 

@@ -262,11 +262,17 @@ func TestRenderedHTMLHeadStructureAndOAuthAvatar(t *testing.T) {
 			if !strings.Contains(out, "requirePassword(attemptCancel)") || !strings.Contains(out, `'X-Current-Password': pw`) {
 				t.Errorf("home.html cancelDeletion must confirm current password before POST /profile/delete/cancel")
 			}
+			if !strings.Contains(out, "client-logo-preview") || !strings.Contains(out, "client-icon-file") || !strings.Contains(out, "openCropModalForFile") {
+				t.Errorf("home.html missing client logo upload controls")
+			}
 		}
 		if strings.Contains(out, "Source Code v1.0.0") || strings.Contains(out, "sidebar-version") {
 			t.Errorf("%s should not visibly render app version in footer or docs sidebar", name)
 		}
 		if name == "oauth.html" {
+			if !strings.Contains(out, `data-app-icon=`) {
+				t.Errorf("oauth.html missing data-app-icon attribute on #oauth-app-badge")
+			}
 			for _, unwanted := range []string{"oauth-trust-note", "oauth-cancel-hint", "Protected by PKCE", "never shares your password"} {
 				if strings.Contains(out, unwanted) {
 					t.Errorf("oauth.html should not contain bloated consumer copy %q", unwanted)
