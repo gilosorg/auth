@@ -313,6 +313,8 @@
         width: 100%;
         height: 100%;
         object-fit: cover;
+        display: block;
+    }
     }
 
     .user-trigger-handle {
@@ -473,6 +475,7 @@
         width: 100%;
         height: 100%;
         object-fit: cover;
+        display: block;
     }
 
     .rail-profile-meta {
@@ -694,6 +697,12 @@
         display: none;
     }
 
+    .mobile-tabs-bar .rail-nav-badge {
+        margin-left: 3px;
+        padding: 1px 6px;
+        font-size: 0.68rem;
+    }
+
     @media (min-width: 861px) {
         .settings-rail {
             max-height: calc(100dvh - 96px);
@@ -879,8 +888,19 @@
         transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
-    .avatar-circle:hover {
+    .avatar-circle:hover,
+    .avatar-circle:focus-visible {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-subtle);
+    }
+
+    .avatar-circle:focus-visible {
+        outline: none;
+    }
+
+    .avatar-uploader:hover .avatar-edit-btn {
         border-color: var(--border-strong);
+        box-shadow: var(--popover-shadow);
     }
 
     .avatar-menu {
@@ -1558,8 +1578,15 @@
         align-items: flex-start;
         justify-content: space-between;
         gap: 14px;
-        padding: 13px 4px;
+        padding: 13px 8px;
+        margin: 0 -8px;
+        border-radius: var(--radius-sm);
         border-bottom: 1px solid var(--border-subtle);
+        transition: background-color 0.14s ease;
+    }
+
+    .activity-item:hover {
+        background: var(--surface-subtle);
     }
 
     .activity-item:last-child {
@@ -2788,6 +2815,18 @@
         margin-left: auto;
     }
 
+    .client-edit-id-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 8px 12px;
+        border-radius: var(--radius-md);
+        background: var(--surface-subtle);
+        border: 1px solid var(--border-subtle);
+    }
+
     @media (max-width: 640px) {
         .console-card {
             padding: 18px 16px;
@@ -2801,6 +2840,13 @@
         .scope-check-row {
             flex-wrap: wrap;
             align-items: flex-start;
+        }
+        .activity-item {
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .activity-time {
+            margin-left: 46px;
         }
         .modal {
             padding: 10px;
@@ -2866,14 +2912,20 @@
             </div>
 
             <div class="header-right">
+                {{ $userIcon := "" }}
+                {{ $avatarChar := "G" }}
+                {{ if .User }}
+                    {{ $userIcon = .User.Icon }}
+                    {{ if .User.FirstName }}{{ $avatarChar = upper (printf "%.1s" .User.FirstName) }}{{ else if .User.Username }}{{ $avatarChar = upper (printf "%.1s" .User.Username) }}{{ end }}
+                {{ end }}
                 <a href="/docs" class="btn btn-ghost btn-sm docs-header-btn">
                     {{ icon "book-open" "fluent-icon--sm" }}
                     <span>{{ index .T "docs" }}</span>
                 </a>
                 <button type="button" class="user-trigger" id="appbar-user-btn" onclick="toggleDropdown(event)" aria-haspopup="true" aria-expanded="false">
                     <span class="user-trigger-avatar">
-                        <img id="appbar-avatar-img" src="" alt="" style="display:none;">
-                        <span id="appbar-avatar-initial">{{ if .User }}{{ upper (printf "%.1s" .User.Username) }}{{ else }}G{{ end }}</span>
+                        <img id="appbar-avatar-img" src="{{ if $userIcon }}{{ $userIcon }}{{ end }}" alt="" style="display:{{ if $userIcon }}block{{ else }}none{{ end }};">
+                        <span id="appbar-avatar-initial" style="display:{{ if $userIcon }}none{{ else }}inline{{ end }};">{{ $avatarChar }}</span>
                     </span>
                     <span class="user-trigger-handle">{{ if .User }}{{ .User.Username }}{{ end }}</span>
                     {{ icon "chevron-down" "fluent-icon--sm" }}
@@ -2918,10 +2970,12 @@
             <button type="button" role="tab" aria-selected="false" tabindex="-1" class="tab-btn" data-tab="sessions" onclick="setActiveTab('sessions')">
                 {{ icon "phone-laptop" "fluent-icon--sm" }}
                 <span>{{ index .T "sessions" }}</span>
+                <span class="rail-nav-badge hidden" id="mobile-badge-sessions"></span>
             </button>
             <button type="button" role="tab" aria-selected="false" tabindex="-1" class="tab-btn" data-tab="clients" onclick="setActiveTab('clients')">
                 {{ icon "code" "fluent-icon--sm" }}
                 <span>{{ index .T "clients" }}</span>
+                <span class="rail-nav-badge hidden" id="mobile-badge-clients"></span>
             </button>
         </div>
     </header>
@@ -2931,8 +2985,8 @@
             <aside class="settings-rail" aria-label="Settings navigation">
                 <div class="rail-profile">
                     <div class="rail-avatar">
-                        <img id="rail-avatar-img" src="" alt="" style="display:none;">
-                        <span id="rail-avatar-initial">{{ if .User }}{{ upper (printf "%.1s" .User.Username) }}{{ else }}G{{ end }}</span>
+                        <img id="rail-avatar-img" src="{{ if $userIcon }}{{ $userIcon }}{{ end }}" alt="" style="display:{{ if $userIcon }}block{{ else }}none{{ end }};">
+                        <span id="rail-avatar-initial" style="display:{{ if $userIcon }}none{{ else }}inline{{ end }};">{{ $avatarChar }}</span>
                     </div>
                     <div class="rail-profile-meta">
                         <div class="rail-profile-name" id="rail-full-name">{{ if .User }}{{ .User.FirstName }} {{ .User.LastName }}{{ end }}</div>
@@ -2997,6 +3051,16 @@
                 <input type="hidden" id="client-id" name="id">
                 <div class="modal-body">
                     <div id="client-modal-error" class="modal-error" role="alert"></div>
+                    <div class="field hidden" id="client-edit-id-field">
+                        <label>{{ index .T "client_id" }}</label>
+                        <div class="client-edit-id-row">
+                            <button type="button" class="mono-chip" id="client-edit-id-chip" onclick="copyEditingClientID(this)" title="{{ index .T "copy" }}">
+                                <span id="client-edit-id-value"></span>
+                                {{ icon "copy" "fluent-icon--sm" }}
+                            </button>
+                            <span class="field-status-note" id="client-edit-created-meta"></span>
+                        </div>
+                    </div>
                     <div class="field">
                         <label>{{ index .T "client_icon" }}</label>
                         <div class="client-logo-picker">
@@ -3547,16 +3611,21 @@
 
         let hasPrefetchedCounts = false;
         function updateRailBadge(id, count) {
-            const el = document.getElementById(id);
-            if (!el) return;
+            const ids = [id];
+            if (id === 'rail-badge-sessions') ids.push('mobile-badge-sessions');
+            if (id === 'rail-badge-clients') ids.push('mobile-badge-clients');
             const num = Number(count) || 0;
-            if (num > 0) {
-                el.textContent = String(num);
-                el.classList.remove('hidden');
-            } else {
-                el.textContent = '';
-                el.classList.add('hidden');
-            }
+            ids.forEach(targetId => {
+                const el = document.getElementById(targetId);
+                if (!el) return;
+                if (num > 0) {
+                    el.textContent = String(num);
+                    el.classList.remove('hidden');
+                } else {
+                    el.textContent = '';
+                    el.classList.add('hidden');
+                }
+            });
         }
 
         async function prefetchRailCounts() {
@@ -3892,6 +3961,108 @@
             }
         }
 
+        function bindAvatarSlot(img, initEl, iconUrl, fallbackChar) {
+            if (!img || !initEl) return;
+            initEl.textContent = fallbackChar || 'G';
+            const showFallback = () => {
+                img.style.display = 'none';
+                initEl.style.display = 'inline';
+            };
+            const showImage = () => {
+                img.style.display = 'block';
+                initEl.style.display = 'none';
+            };
+            if (!iconUrl) {
+                img.onload = null;
+                img.onerror = null;
+                img.removeAttribute('src');
+                showFallback();
+                return;
+            }
+            img.onload = () => {
+                if (img.naturalWidth > 0) showImage();
+                else showFallback();
+            };
+            img.onerror = showFallback;
+            if (img.getAttribute('src') !== iconUrl) {
+                showFallback();
+                img.src = iconUrl;
+            } else if (img.complete) {
+                if (img.naturalWidth > 0) showImage();
+                else showFallback();
+            }
+        }
+
+        function syncUserAvatars(iconUrl, fallbackChar) {
+            bindAvatarSlot(
+                document.getElementById('appbar-avatar-img'),
+                document.getElementById('appbar-avatar-initial'),
+                iconUrl,
+                fallbackChar
+            );
+            bindAvatarSlot(
+                document.getElementById('rail-avatar-img'),
+                document.getElementById('rail-avatar-initial'),
+                iconUrl,
+                fallbackChar
+            );
+        }
+
+        function initSsrAvatars() {
+            const appImg = document.getElementById('appbar-avatar-img');
+            const appInit = document.getElementById('appbar-avatar-initial');
+            const initialIcon = (appImg && appImg.getAttribute('src')) || '';
+            const fallbackChar = (appInit && appInit.textContent.trim()) || 'G';
+            syncUserAvatars(initialIcon, fallbackChar);
+        }
+
+        function syncHeaderAndRailIdentity(user) {
+            if (!user || typeof user !== 'object') return;
+            const avatarFallback = (user.first_name || user.username || 'G').charAt(0).toUpperCase();
+            syncUserAvatars(user.icon || '', avatarFallback);
+
+            const fullName = [user.first_name, user.middle_name, user.last_name].filter(Boolean).join(' ') || user.username || '';
+            const ddName = document.getElementById('dropdown-full-name');
+            if (ddName && fullName) ddName.textContent = fullName;
+            const railName = document.getElementById('rail-full-name');
+            if (railName && fullName) railName.textContent = fullName;
+            const triggerHandle = document.querySelector('.user-trigger-handle');
+            if (triggerHandle && user.username) triggerHandle.textContent = user.username;
+            const railHandle = document.getElementById('rail-username');
+            if (railHandle && user.username) railHandle.textContent = user.username;
+            const ddHandle = document.querySelector('.dropdown-meta-handle span');
+            if (ddHandle && user.username) ddHandle.textContent = user.username;
+
+            const hasDisplayName = Boolean((user.first_name || '').trim());
+            const hasEmailOk = Boolean(user.email && user.email_verified);
+            const hasPhoneOk = Boolean(user.phone && user.phone_verified);
+            const hasMfaOk = Boolean(user.mfa_totp_enabled || user.mfa_email_enabled || user.mfa_phone_enabled);
+            const railCheckupDot = document.getElementById('rail-checkup-dot');
+            if (railCheckupDot) {
+                railCheckupDot.classList.toggle('hidden', hasDisplayName && hasEmailOk && hasPhoneOk && hasMfaOk);
+            }
+            return avatarFallback;
+        }
+
+        async function hydrateProfileMeta(forceRefresh = false) {
+            if (!forceRefresh && currentUser && currentUser.id) {
+                syncHeaderAndRailIdentity(currentUser);
+                prefetchRailCounts();
+                return;
+            }
+            try {
+                const response = await fetch('/profile', { headers: { 'Accept': 'application/json' } });
+                if (response.status === 401) { redirectOnSessionExpiry(); return; }
+                if (!response.ok) return;
+                const user = await parseJSONSafe(response, '');
+                if (user && user.id) {
+                    currentUser = user;
+                    syncHeaderAndRailIdentity(user);
+                    prefetchRailCounts();
+                }
+            } catch (_) {}
+        }
+
         // Account Loading & Rendering
         async function loadAccount(force = false) {
             const container = document.getElementById('account-content');
@@ -3913,53 +4084,8 @@
                     itiProfilePhone = null;
                 }
 
-                // Update top app bar & left settings rail
-                const appImg = document.getElementById('appbar-avatar-img');
-                const appInit = document.getElementById('appbar-avatar-initial');
-                const railImg = document.getElementById('rail-avatar-img');
-                const railInit = document.getElementById('rail-avatar-initial');
-                const avatarFallback = (user.first_name || user.username || 'G').charAt(0).toUpperCase();
-                appInit.textContent = avatarFallback;
-                if (railInit) railInit.textContent = avatarFallback;
-                if (user.icon) {
-                    appImg.onerror = () => {
-                        appImg.style.display = 'none';
-                        appInit.style.display = 'inline';
-                    };
-                    appImg.src = user.icon;
-                    appImg.style.display = 'block';
-                    appInit.style.display = 'none';
-                    if (railImg && railInit) {
-                        railImg.onerror = () => {
-                            railImg.style.display = 'none';
-                            railInit.style.display = 'inline';
-                        };
-                        railImg.src = user.icon;
-                        railImg.style.display = 'block';
-                        railInit.style.display = 'none';
-                    }
-                } else {
-                    appImg.onerror = null;
-                    appImg.style.display = 'none';
-                    appInit.style.display = 'inline';
-                    if (railImg && railInit) {
-                        railImg.onerror = null;
-                        railImg.style.display = 'none';
-                        railInit.style.display = 'inline';
-                    }
-                }
-
+                const avatarFallback = syncHeaderAndRailIdentity(user) || 'G';
                 const fullName = [user.first_name, user.middle_name, user.last_name].filter(Boolean).join(' ') || user.username;
-                const ddName = document.getElementById('dropdown-full-name');
-                if (ddName) ddName.textContent = fullName;
-                const railName = document.getElementById('rail-full-name');
-                if (railName) railName.textContent = fullName;
-                const triggerHandle = document.querySelector('.user-trigger-handle');
-                if (triggerHandle && user.username) triggerHandle.textContent = user.username;
-                const railHandle = document.getElementById('rail-username');
-                if (railHandle && user.username) railHandle.textContent = user.username;
-                const ddHandle = document.querySelector('.dropdown-meta-handle span');
-                if (ddHandle && user.username) ddHandle.textContent = user.username;
 
                 const avatarInitial = escapeHtml((user.first_name || user.username || '?').charAt(0).toUpperCase());
                 const mfaEnabledCount = (user.mfa_totp_enabled ? 1 : 0) + (user.mfa_email_enabled ? 1 : 0) + (user.mfa_phone_enabled ? 1 : 0);
@@ -4409,7 +4535,7 @@
 
                 const heroImg = document.querySelector('#hero-avatar-display img');
                 if (heroImg) {
-                    heroImg.onerror = () => {
+                    const fallbackHero = () => {
                         const heroCircle = document.getElementById('hero-avatar-display');
                         if (heroCircle) {
                             const span = document.createElement('span');
@@ -4417,6 +4543,10 @@
                             heroCircle.replaceChildren(span);
                         }
                     };
+                    heroImg.onerror = fallbackHero;
+                    if (heroImg.complete && heroImg.naturalWidth === 0) {
+                        fallbackHero();
+                    }
                 }
 
                 initHomePasswordToggles();
@@ -6300,6 +6430,12 @@
             updateClientLogoPreview();
         }
 
+        function copyEditingClientID(btn) {
+            const clientIdVal = document.getElementById('client-id')?.value || '';
+            if (!clientIdVal) return;
+            copyToClipboard(clientIdVal, btn, tr('client_id_copied_msg', 'Client ID copied!'));
+        }
+
         async function openModal(id = null) {
             const form = document.getElementById('client-form');
             form.reset();
@@ -6308,6 +6444,12 @@
             clearClientModalError();
             const uriHint = document.getElementById('uri-validation-hint');
             if (uriHint) { uriHint.textContent = ''; uriHint.classList.add('hidden'); }
+            const editIdField = document.getElementById('client-edit-id-field');
+            const editIdVal = document.getElementById('client-edit-id-value');
+            const editCreatedMeta = document.getElementById('client-edit-created-meta');
+            if (editIdField) editIdField.classList.add('hidden');
+            if (editIdVal) editIdVal.textContent = '';
+            if (editCreatedMeta) editCreatedMeta.textContent = '';
             document.getElementById('client-id').value = id ? String(id) : '';
             document.getElementById('modal-title').textContent = id ? tr('edit_client', 'Edit Client') : tr('create_new_client', 'Create New Client');
             populateClientScopeDescriptions();
@@ -6326,6 +6468,14 @@
                     const c = normalizeClient(rawClient) || {};
                     _editingClientType = c.type || '';
                     _editingClientIcon = c.icon || '';
+                    if (editIdField && editIdVal && (c.id || id)) {
+                        editIdVal.textContent = String(c.id || id);
+                        if (editCreatedMeta) {
+                            const createdRel = c.created_at ? window.GilosUI.formatRelativeTime(c.created_at, T) : '';
+                            editCreatedMeta.textContent = createdRel ? `${tr('created_label', 'Created')} ${createdRel}` : '';
+                        }
+                        editIdField.classList.remove('hidden');
+                    }
                     document.getElementById('name').value = c.name || '';
                     document.getElementById('type').value = _editingClientType;
                     setRedirectURIs((c.redirect_uris || '').split(',').map(u => u.trim()).filter(Boolean));
@@ -7039,14 +7189,7 @@
             window.addEventListener('beforeunload', (e) => {
                 if (allowProgrammaticUnload) return;
                 const secretOpen = Boolean(document.getElementById('secret-reveal-modal')?.classList.contains('is-open') && !secretCopiedBeforeClose);
-                const namesDirty = document.getElementById('names-discard-btn') && !document.getElementById('names-discard-btn').classList.contains('hidden');
-                const contactDirty = document.getElementById('contact-discard-btn') && !document.getElementById('contact-discard-btn').classList.contains('hidden');
-                const usernameBtn = document.getElementById('username-update-btn');
-                const usernameDirty = Boolean(usernameBtn && !usernameBtn.disabled);
-                const newPwEl = document.getElementById('new-password');
-                const confirmPwEl = document.getElementById('confirm-new-password');
-                const passwordDirty = Boolean((newPwEl && newPwEl.value) || (confirmPwEl && confirmPwEl.value));
-                if (secretOpen || namesDirty || contactDirty || usernameDirty || passwordDirty) {
+                if (secretOpen || hasDirtyAccountForms()) {
                     e.preventDefault();
                     e.returnValue = '';
                 }
@@ -7118,13 +7261,23 @@
             });
 
             window.addEventListener('gilos-theme-change', syncAccountThemeControls);
+            window.addEventListener('pageshow', (e) => {
+                if (e.persisted) {
+                    hydrateProfileMeta(true);
+                }
+            });
             initSettingsSearch();
+            initSsrAvatars();
 
             let initialTab = new URLSearchParams(window.location.search).get('tab');
             if (!initialTab) {
                 try { initialTab = sessionStorage.getItem('gilos_home_active_tab'); sessionStorage.removeItem('gilos_home_active_tab'); } catch (e) {}
             }
-            setActiveTab(['account', 'sessions', 'clients'].includes(initialTab) ? initialTab : 'account', true);
+            const resolvedTab = ['account', 'sessions', 'clients'].includes(initialTab) ? initialTab : 'account';
+            setActiveTab(resolvedTab, true);
+            if (resolvedTab !== 'account') {
+                hydrateProfileMeta(false);
+            }
         });
 
         function selectAccountTheme(mode) {

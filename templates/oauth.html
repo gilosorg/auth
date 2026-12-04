@@ -607,20 +607,29 @@
 
         function mountBadgeImage(el, iconPath, fallbackText, activeClass) {
             if (!el) return;
-            el.classList.remove(activeClass);
-            el.textContent = fallbackText;
-            if (!iconPath) return;
-            const img = document.createElement('img');
-            img.src = iconPath;
-            img.alt = '';
-            img.onerror = function () {
-                this.remove();
+            const showFallback = () => {
                 el.classList.remove(activeClass);
                 el.textContent = fallbackText;
             };
-            el.textContent = '';
-            el.classList.add(activeClass);
-            el.appendChild(img);
+            showFallback();
+            if (!iconPath) return;
+            const img = document.createElement('img');
+            img.alt = '';
+            img.onload = function () {
+                if (img.naturalWidth > 0) {
+                    el.textContent = '';
+                    el.classList.add(activeClass);
+                    el.appendChild(img);
+                } else {
+                    showFallback();
+                }
+            };
+            img.onerror = showFallback;
+            img.src = iconPath;
+            if (img.complete) {
+                if (img.naturalWidth > 0) img.onload();
+                else showFallback();
+            }
         }
 
         function initAppAndUserPresentation() {
@@ -878,8 +887,11 @@
         });
 
         window.addEventListener('pageshow', (e) => {
-            if (e.persisted && isConsentSubmitting) {
-                setConsentSubmitting(false);
+            if (e.persisted) {
+                initAppAndUserPresentation();
+                if (isConsentSubmitting) {
+                    setConsentSubmitting(false);
+                }
             }
         });
     </script>

@@ -243,6 +243,14 @@ func TestRenderedHTMLHeadStructureAndOAuthAvatar(t *testing.T) {
 		if name == "oauth.html" && !strings.Contains(out, `data-icon="/media/user/icon/42_sample.jpg"`) {
 			t.Errorf("oauth.html did not preserve User.Icon on #oauth-user-avatar")
 		}
+		if name == "docs.html" && !strings.Contains(out, `data-icon="/media/user/icon/42_sample.jpg"`) {
+			t.Errorf("docs.html did not render User.Icon on #docs-user-avatar")
+		}
+		if name == "home.html" {
+			if !strings.Contains(out, `id="appbar-avatar-img" src="/media/user/icon/42_sample.jpg"`) || !strings.Contains(out, `id="rail-avatar-img" src="/media/user/icon/42_sample.jpg"`) {
+				t.Errorf("home.html did not SSR-render User.Icon on #appbar-avatar-img and #rail-avatar-img")
+			}
+		}
 		if (name == "auth.html" || name == "home.html") && strings.Contains(out, `<span class="gilos-input-addon" aria-hidden="true">@</span>`) {
 			t.Errorf("%s unexpectedly rendered raw @ username addon instead of Fluent UI icon", name)
 		}
@@ -280,6 +288,12 @@ func TestRenderedHTMLHeadStructureAndOAuthAvatar(t *testing.T) {
 				"setScrollLocked",
 				"client-scope-count",
 				"is-client-crop",
+				"syncUserAvatars",
+				"hydrateProfileMeta",
+				"mobile-badge-sessions",
+				"mobile-badge-clients",
+				"client-edit-id-field",
+				"copyEditingClientID",
 			} {
 				if !strings.Contains(out, requiredHook) {
 					t.Errorf("home.html missing cabinet enhancement hook %q", requiredHook)
