@@ -261,3 +261,76 @@ func TestRegressionClientAPIPasswordJSONTerminateAndTOTPFailClosed(t *testing.T)
 
 	_ = config.AppName
 }
+
+func TestRegressionAuthTargetAppNameAndOAuthTOTPResume(t *testing.T) {
+	env := setupHandlerTestEnv(t)
+	user := createTestUser(t, "totpresume1", "ValidPass123!", "active")
+
+	encSecret, err := utils.EncryptTOTPSecret("JBSWY3DPEHPK3PXP")
+	if err != nil {
+		t.Fatalf("EncryptTOTPSecret: %v", err)
+	}
+	user.MFATOTPEnabled = true
+	user.TOTPSecret = encSecret
+	if err := database.DB.Save(&user).Error; err != nil {
+		t.Fatalf("save user mfa: %v", err)
+	}
+
+	appClient := database.Client{
+		UserID:       user.ID,
+		Type:         "public",
+		Name:         "Acme Music",
+		RedirectURIs: "myapp://callback,https://acme.example.com/cb",
+		Scopes:       "openid,profile",
+	}
+	if err := database.DB.Create(&appClient).Error; err != nil {
+		t.Fatalf("create client: %v", err)
+	}
+	clientIDStr := fmt.Sprint(appClient.ID)
+
+	authH := AuthHandler(env.tmpls)
+
+	validTarget := url.QueryEscape("/o/authorize?client_id=" + clientIDStr + "&redirect_uri=" + url.QueryEscape("myapp://callback"))
+	reqValid := httptest.NewRequest(http.MethodGet, "/?target="+validTarget, nil)
+	recValid := httptest.NewRecorder()
+	authH.ServeHTTP(recValid, reqValid)
+	if recValid.Code != http.StatusOK {
+		t.Fatalf("GET / valid target = %d, want 200", recValid.Code)
+	}
+	if !strings.Contains(recValid.Body.String(), `const serverTargetAppName = "Acme Music";`) {
+		t.Fatalf("expected valid target to resolve serverTargetAppName = Acme Music")
+	}
+
+	unregisteredTarget := url.QueryEscape("/o/authorize?client_id=" + clientIDStr + "&redirect_uri=" + url.QueryEscape("https://evil.example.com/cb"))
+	reqBadRedir := httptest.NewRequest(http.MethodGet, "/?target="+unregisteredTarget, nil)
+	recBadRedir := httptest.NewRecorder()
+	authH.ServeHTTP(recBadRedir, reqBadRedir)
+	if recBadRedir.Code != http.StatusOK {
+		t.Fatalf("GET / invalid redirect target = %d, want 200", recBadRedir.Code)
+	}
+	if strings.Contains(recBadRedir.Body.String(), "Acme Music") {
+		t.Fatalf("unregistered redirect_uri must not leak client name Acme Music")
+	}
+
+	cookie, csrfTok, _ := createNativeSessionCookie(t, user.ID)
+	authPath := "/o/authorize?client_id=" + url.QueryEscape(clientIDStr) +
+		"&redirect_uri=" + url.QueryEscape("myapp://callback") +
+		"&response_type=code&scope=openid+profile&state=test-state-123" +
+		"&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256"
+	form := url.Values{
+		"csrf_token": {csrfTok},
+		"approve":    {"true"},
+		"totp_code":  {"000000"},
+	}
+	postReq := httptest.NewRequest(http.MethodPost, authPath, strings.NewReader(form.Encode()))
+	postReq.AddCookie(cookie)
+	postReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	postRec := httptest.NewRecorder()
+	env.mux.ServeHTTP(postRec, postReq)
+	if postRec.Code != http.StatusOK {
+		t.Fatalf("POST /o/authorize wrong TOTP = %d, want 200: %s", postRec.Code, postRec.Body.String())
+	}
+	if !strings.Contains(postRec.Body.String(), "const startOnTOTP = true;") {
+		t.Fatalf("POST /o/authorize failed TOTP should resume directly on Step 2 (startOnTOTP = true)")
+	}
+}

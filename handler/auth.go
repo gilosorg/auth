@@ -13,6 +13,7 @@ import (
 	"gilosauth/utils"
 	"html/template"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -234,6 +235,22 @@ func AuthHandler(tmpls *template.Template) http.HandlerFunc {
 			}
 		}
 
+		target := utils.SanitizeRelativeTarget(r.URL.Query().Get("target"), "")
+		var targetAppName string
+		if target != "" {
+			if parsedTarget, err := url.Parse(target); err == nil && parsedTarget.Path == "/o/authorize" {
+				q := parsedTarget.Query()
+				cid := q.Get("client_id")
+				redir := q.Get("redirect_uri")
+				if cid != "" && redir != "" {
+					var client database.Client
+					if err := database.DB.Where("id = ?", cid).First(&client).Error; err == nil && client.HasRedirectURI(redir) {
+						targetAppName = client.Name
+					}
+				}
+			}
+		}
+
 		data := map[string]interface{}{
 			"Year":            time.Now().Year(),
 			"Lang":            lang,
@@ -244,6 +261,7 @@ func AuthHandler(tmpls *template.Template) http.HandlerFunc {
 			"AppName":         config.AppName,
 			"AppIDLabel":      config.AppIDLabel,
 			"AuthError":       authError,
+			"TargetAppName":   targetAppName,
 		}
 
 		// Buffer template execution to prevent partial writes on error

@@ -1681,22 +1681,21 @@ input[type="search"].gilos-input-control::-webkit-search-cancel-button {
    Global App Promotional InfoBar Ribbon
    ========================================================================== */
 .app-ribbon {
-    position: sticky;
-    top: 0;
-    z-index: 600;
+    position: relative;
+    z-index: 1;
     width: 100%;
-    background: var(--glass-header);
-    backdrop-filter: var(--glass-backdrop);
-    -webkit-backdrop-filter: var(--glass-backdrop);
-    border-bottom: 1px solid var(--border-subtle);
-    padding: 9px 16px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--card-shadow);
+    padding: 11px 16px;
     font-size: 0.82rem;
     color: var(--text);
+    transition: opacity 0.16s ease, transform 0.16s ease;
 }
 
 .ribbon-inner {
-    max-width: 1120px;
-    margin: 0 auto;
+    width: 100%;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1810,7 +1809,7 @@ input[type="search"].gilos-input-control::-webkit-search-cancel-button {
 
 @media (max-width: 480px) {
     .app-ribbon {
-        padding: 8px 12px;
+        padding: 10px 12px;
     }
     .ribbon-inner {
         gap: 8px;

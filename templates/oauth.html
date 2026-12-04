@@ -102,9 +102,16 @@
         display: inline-flex;
         align-items: center;
         gap: 5px;
+        max-width: 100%;
+        min-width: 0;
         font-size: 0.78rem;
         color: var(--text-muted);
         overflow: hidden;
+    }
+
+    .oauth-app-redirect svg,
+    .oauth-app-redirect > span:not(.oauth-redirect-host) {
+        flex-shrink: 0;
     }
 
     .oauth-redirect-host {
@@ -112,6 +119,7 @@
         font-family: var(--font-mono);
         font-size: 0.74rem;
         font-weight: 600;
+        min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -261,51 +269,6 @@
     }
 
     .alert-box--warning::before { background: var(--amber-500); }
-
-    .oauth-trust-note {
-        position: relative;
-        display: flex;
-        align-items: flex-start;
-        gap: 10px;
-        padding: 11px 14px 11px 18px;
-        border-radius: var(--radius-md);
-        border: 1px solid var(--border-subtle);
-        background: var(--surface-tinted);
-        font-size: 0.785rem;
-        line-height: 1.48;
-        color: var(--text-secondary);
-    }
-
-    .oauth-trust-note::before {
-        content: "";
-        position: absolute;
-        left: 6px;
-        top: 10px;
-        bottom: 10px;
-        width: 3px;
-        border-radius: var(--radius-pill);
-        background: var(--accent);
-    }
-
-    .oauth-trust-note svg {
-        flex-shrink: 0;
-        color: var(--accent);
-        margin-top: 2px;
-    }
-
-    .oauth-trust-title {
-        font-weight: 600;
-        color: var(--text);
-        margin-bottom: 2px;
-    }
-
-    .oauth-cancel-hint {
-        margin: -6px 0 0;
-        font-size: 0.76rem;
-        color: var(--text-tertiary);
-        text-align: center;
-        line-height: 1.4;
-    }
 
     .alert-box a {
         color: inherit;
@@ -572,19 +535,10 @@
                 <div class="alert-box alert-box--warning" id="missing-warning"></div>
                 {{end}}
 
-                <div class="oauth-trust-note">
-                    {{ icon "shield-checkmark" "fluent-icon--md" }}
-                    <div>
-                        <div class="oauth-trust-title">{{ index .T "oauth_security_summary" }}</div>
-                        <div>{{ index .T "oauth_security_detail" }}</div>
-                    </div>
-                </div>
-
                 <div class="oauth-actions-row">
                     <button type="button" class="btn btn-secondary btn-lg" id="deny-btn" onclick="submitDeny()">{{ index .T "deny" }}</button>
                     <button type="button" class="btn btn-primary btn-lg" id="approve-btn" onclick="handleApprove()" {{if .HasMissingRequired}}disabled{{end}}>{{ index .T "approve" }}</button>
                 </div>
-                <p class="oauth-cancel-hint">{{ index .T "oauth_cancel_hint" }}</p>
             </form>
 
             <!-- Step 2: Optional Authenticator TOTP Confirmation -->
@@ -623,6 +577,7 @@
     <script>
         var T = {{ json .T }};
         const userMFAEnabled = {{if .User}}{{.User.MFATOTPEnabled}}{{else}}false{{end}};
+        const startOnTOTP = {{if .StartOnTOTP}}true{{else}}false{{end}};
         const hasMissingRequired = {{if .HasMissingRequired}}true{{else}}false{{end}};
         const missingFieldsList = {{ json .MissingFields }};
         const redirectURIValue = "{{.RedirectURI}}";
@@ -646,7 +601,11 @@
             if (hostEl && redirectURIValue) {
                 try {
                     const parsed = new URL(redirectURIValue);
-                    hostEl.textContent = parsed.host || redirectURIValue;
+                    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+                        hostEl.textContent = parsed.host || redirectURIValue;
+                    } else {
+                        hostEl.textContent = redirectURIValue.replace(/[?#].*$/, '') || redirectURIValue;
+                    }
                     hostEl.title = redirectURIValue;
                 } catch (e) {}
             }
@@ -751,12 +710,16 @@
             window.location.href = `/?target=${encodeURIComponent(window.location.href)}`;
         }
 
-        function moveToState(target) {
+        function moveToState(target, preserveServerError = false) {
             if (isConsentSubmitting) return;
             const consentForm = document.getElementById('consent-form');
             const totpForm = document.getElementById('totp-form');
             const header = document.getElementById('auth-header');
             showMessage('', false);
+            if (!preserveServerError) {
+                const errAlert = document.getElementById('error-alert');
+                if (errAlert) errAlert.classList.add('hidden');
+            }
 
             if (target === 'totp') {
                 consentForm.classList.add('hidden');
@@ -882,6 +845,10 @@
             setupOTPInputs();
             renderTermsText();
             renderMissingWarning();
+            if (startOnTOTP && userMFAEnabled) {
+                moveToState('totp', true);
+                if (window.GilosUI) window.GilosUI.shakeOtpContainer('otp-inputs', false);
+            }
         });
 
         window.addEventListener('pageshow', (e) => {

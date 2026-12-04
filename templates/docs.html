@@ -50,7 +50,6 @@
         .sidebar-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--doc-text); }
         .sidebar-logo img { width: 28px; height: 28px; }
         .sidebar-logo span { font-weight: 600; font-size: 1.02rem; letter-spacing: -0.015em; }
-        .sidebar-version { display: inline-block; background: var(--surface-subtle); border: 1px solid var(--border-subtle); color: var(--text-secondary); font-family: var(--font-mono); font-size: 0.68rem; font-weight: 600; padding: 2px 8px; border-radius: var(--radius-pill); letter-spacing: 0.03em; }
         .sidebar-search-wrap { padding: 0 16px 12px; }
         .sidebar-search-wrap .gilos-input-control { padding: 0 10px; font-size: 0.82rem; }
         .sidebar-close-btn { display: none; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border-radius: var(--radius-sm); border: 1px solid var(--border-default); background: var(--surface-elevated); color: var(--doc-text-secondary); cursor: pointer; flex-shrink: 0; transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease; }
@@ -215,7 +214,6 @@
                     <span>{{ if .AppName }}{{ .AppName }}{{ else }}Gilos Auth{{ end }}</span>
                 </a>
                 <div style="display: flex; align-items: center; gap: 6px;">
-                    <a href="https://github.com/gilosorg/auth/releases/tag/{{.AppVersion}}" target="_blank" class="sidebar-version" rel="noopener noreferrer">{{.AppVersion}}</a>
                     <button type="button" class="sidebar-close-btn" onclick="closeMobileSidebar(true)" aria-label="{{ index .T "close" }}">
                         {{ icon "dismiss" "fluent-icon--sm" }}
                     </button>
@@ -537,7 +535,7 @@ grant_type=authorization_code
                                     {{ icon "key" "fluent-icon--sm" }}
                                     <span>Test Token Endpoint</span>
                                 </h4>
-                                <p id="tokenTestStatus" style="margin: 4px 0 0; font-size: 0.85rem; color: var(--doc-text-muted);">Extract a code from Step 1 first</p>
+                                <p id="tokenTestStatus" style="margin: 4px 0 0; font-size: 0.85rem; color: var(--doc-text-muted);">Complete Step 1 first</p>
                             </div>
                             <button type="button" id="testTokenBtn" class="btn btn-primary" onclick="testTokenEndpoint()" disabled>
                                 Test /o/token
@@ -1067,6 +1065,7 @@ func CallbackHandler(onSuccess AuthCallback) http.HandlerFunc {
                         <span class="docs-footer-links">
                             <a href="/terms" class="docs-footer-link">{{ index .T "terms" }}</a>
                             <a href="/privacy" class="docs-footer-link">{{ index .T "privacy" }}</a>
+                            <a href="https://github.com/gilosorg/auth" target="_blank" rel="noopener noreferrer" class="docs-footer-link">{{ index .T "source_code" }}</a>
                             <a href="/home" class="docs-footer-link">{{ index .T "account" }}</a>
                             <a href="https://gilos.org/contact" target="_blank" rel="noopener noreferrer" class="docs-footer-link">{{ index .T "help" }}</a>
                         </span>

@@ -570,6 +570,11 @@
         gap: 18px;
     }
 
+    #oauth-target-banner:empty,
+    #global-deletion-banner:empty {
+        display: none;
+    }
+
     .mobile-tabs-bar {
         display: none;
         border-top: 1px solid var(--border-subtle);
@@ -641,6 +646,14 @@
     }
 
     @media (max-width: 580px) {
+        .header-search-wrap {
+            position: static;
+        }
+        .settings-search-menu {
+            left: 12px;
+            right: 12px;
+            top: 52px;
+        }
         .header-search-kbd {
             display: none;
         }
@@ -687,7 +700,6 @@
         gap: 16px;
         padding: 14px 18px;
         border-radius: var(--radius-lg);
-        margin-bottom: 18px;
         flex-wrap: wrap;
         box-shadow: var(--card-shadow);
     }
@@ -984,7 +996,6 @@
         justify-content: space-between;
         gap: 16px;
         flex-wrap: wrap;
-        margin-bottom: 18px;
     }
 
     .settings-page-title {
@@ -1931,28 +1942,6 @@
         align-items: center;
         gap: 8px;
         margin-left: auto;
-    }
-
-    .raw-ua-details {
-        font-size: 0.75rem;
-        color: var(--text-muted);
-    }
-
-    .raw-ua-details summary {
-        cursor: pointer;
-        user-select: none;
-    }
-
-    .raw-ua-details code {
-        display: block;
-        margin-top: 4px;
-        padding: 6px 8px;
-        background: var(--surface-subtle);
-        border: 1px solid var(--border-subtle);
-        border-radius: var(--radius-sm);
-        word-break: break-all;
-        font-size: 0.72rem;
-        color: var(--text-secondary);
     }
 
     .empty-state {
@@ -3416,7 +3405,7 @@
                 const phoneBadgeHtml = user.phone
                     ? `<span class="badge ${user.phone_verified ? 'badge-verified' : 'badge-unverified'}">${escapeHtml(tr('phone', 'Phone'))}: ${escapeHtml(user.phone_verified ? tr('verified_badge', 'Verified') : tr('unverified_badge', 'Unverified'))}</span>`
                     : '';
-                const mfaSummaryBadge = `<span class="badge ${mfaActive ? 'badge-success' : 'badge-neutral'}">${escapeHtml(mfaActive ? tr('mfa_enabled', 'MFA Enabled') : tr('mfa_off', 'Two-step off'))}</span>`;
+                const mfaSummaryBadge = `<span class="badge ${mfaActive ? 'badge-success' : 'badge-neutral'}">${escapeHtml(mfaActive ? tr('mfa_enabled', 'Two-step on') : tr('mfa_off', 'Two-step off'))}</span>`;
 
                 const changesRemaining = Math.max(0, 3 - (user.username_changes_count || 0));
 
@@ -4051,19 +4040,28 @@
                 const initialPhone = currentUser.phone ? ('+' + String(currentUser.phone)) : '';
                 const contactSaveBtn = document.getElementById('contact-save-btn');
                 const contactDiscardBtn = document.getElementById('contact-discard-btn');
+                const normalizePhoneCompare = (val) => {
+                    const stripped = String(val || '').replace(/[\s\-()]/g, '');
+                    if (!stripped) return '';
+                    return stripped.startsWith('+') ? stripped : ('+' + stripped);
+                };
                 const getCurrentPhoneComparable = () => {
                     if (!phoneInput) return '';
                     const raw = phoneInput.value.trim();
                     if (!raw) return '';
                     if (itiProfilePhone && typeof itiProfilePhone.getNumber === 'function') {
                         const num = itiProfilePhone.getNumber();
-                        if (num) return num.replace(/\s+/g, '');
+                        if (num) return normalizePhoneCompare(num);
+                        const dial = (itiProfilePhone.getSelectedCountryData && itiProfilePhone.getSelectedCountryData().dialCode) || '';
+                        const digits = raw.replace(/\D/g, '');
+                        if (raw.startsWith('+')) return '+' + digits;
+                        if (dial && digits) return '+' + String(dial) + digits.replace(/^0+/, '');
                     }
-                    return raw.replace(/\s+/g, '');
+                    return normalizePhoneCompare(raw);
                 };
                 const syncContactDirty = () => {
                     const emailChanged = (emailInput ? emailInput.value.trim() : '') !== initialEmail;
-                    const phoneChanged = getCurrentPhoneComparable() !== initialPhone.replace(/\s+/g, '');
+                    const phoneChanged = getCurrentPhoneComparable() !== normalizePhoneCompare(initialPhone);
                     const isDirty = emailChanged || phoneChanged;
                     if (contactSaveBtn) contactSaveBtn.disabled = !isDirty;
                     if (contactDiscardBtn) contactDiscardBtn.classList.toggle('hidden', !isDirty);
@@ -4096,11 +4094,19 @@
                     if (itiProfilePhone) {
                         const raw = phoneEl.value.trim();
                         if (raw) {
-                            if (!itiProfilePhone.isValidNumber()) {
-                                window.GilosUI.toast(tr('enter_valid_phone', 'Please enter a valid phone number.'), 'warning');
-                                return;
+                            if (window.intlTelInputUtils) {
+                                if (!itiProfilePhone.isValidNumber()) {
+                                    window.GilosUI.toast(tr('enter_valid_phone', 'Please enter a valid phone number.'), 'warning');
+                                    return;
+                                }
+                                phoneVal = itiProfilePhone.getNumber();
+                            } else {
+                                phoneVal = getCurrentPhoneComparable();
+                                if (!/^\+\d{7,15}$/.test(phoneVal)) {
+                                    window.GilosUI.toast(tr('enter_valid_phone', 'Please enter a valid phone number.'), 'warning');
+                                    return;
+                                }
                             }
-                            phoneVal = itiProfilePhone.getNumber();
                         }
                     } else {
                         phoneVal = phoneEl.value.trim();
@@ -4406,7 +4412,7 @@
                     </div>
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:0.8rem;">
                         <span id="message-${typ}" style="color:var(--red-600);"></span>
-                        <button type="button" class="btn btn-ghost btn-sm" id="resend-${typ}" onclick="resendContactOTP('${typ}')">${escapeHtml(tr('resend_otp', 'Resend OTP'))}</button>
+                        <button type="button" class="btn btn-ghost btn-sm" id="resend-${typ}" onclick="resendContactOTP('${typ}')">${escapeHtml(tr('resend_otp', 'Resend code'))}</button>
                     </div>
                 </div>
             `).join('');
@@ -4460,7 +4466,7 @@
                         resendBtn.textContent = tr('wait_seconds', 'Wait %ds').replace('%d', resendAvailableMap[typ]);
                     } else {
                         resendBtn.disabled = false;
-                        resendBtn.textContent = tr('resend_otp', 'Resend OTP');
+                        resendBtn.textContent = tr('resend_otp', 'Resend code');
                     }
                 }
             }
@@ -4910,7 +4916,9 @@
                 const devIcon = window.GilosUI.getDeviceIconSvg(parsedUA.deviceType, 18);
                 const appName = session.client && session.client.name ? session.client.name : '';
                 const headline = appName || parsedUA.shortLabel || `${tr('session', 'Session')} #${session.id}`;
-                const subType = session.type === 'native' ? tr('web_session', 'Account session') : (tr('client_app', 'Application') + ' · ' + (parsedUA.shortLabel || tr('client', 'Client')));
+                const subType = session.type === 'native'
+                    ? tr('web_session', 'Account session')
+                    : (parsedUA.shortLabel || tr('session_type_app', 'Connected app'));
                 const lastActive = window.GilosUI.formatRelativeTime(session.last_seen_at, T);
                 const exactSeen = window.GilosUI.formatExactTime(session.last_seen_at);
                 const expiresStr = window.GilosUI.formatExactTime(session.expires_at);
@@ -4923,7 +4931,7 @@
                                 <span class="entity-icon">${devIcon}</span>
                                 <div class="entity-title-wrap">
                                     <div class="entity-title" title="${escapeHtml(headline)}">${escapeHtml(headline)}</div>
-                                    <div class="entity-subtitle">
+                                    <div class="entity-subtitle" title="${escapeHtml(session.device_info || '')}">
                                         <span>${escapeHtml(subType)}</span>
                                     </div>
                                 </div>
@@ -4950,16 +4958,11 @@
                             <div class="scope-chips" style="padding-top:4px;">
                                 ${scopeItems.map(s => `<span class="scope-chip" title="${escapeHtml(s)}">${escapeHtml(getScopeLabel(s))}</span>`).join('')}
                             </div>` : ''}
-                            ${session.device_info ? `
-                            <details class="raw-ua-details">
-                                <summary>${escapeHtml(tr('raw_user_agent', 'Technical details'))}</summary>
-                                <code>${escapeHtml(session.device_info)}</code>
-                            </details>` : ''}
                         </div>
 
                         <div class="entity-footer">
                             ${session.type !== 'native'
-                                ? `<span class="badge badge-neutral">${escapeHtml(tr(session.type, session.type))}</span>`
+                                ? `<span class="badge badge-neutral">${escapeHtml(tr('session_type_app', 'Connected app'))}</span>`
                                 : (isCurrent
                                     ? `<span class="session-active-state"><span class="status-live-dot" aria-hidden="true"></span>${escapeHtml(tr('active_now', 'Active now'))}</span>`
                                     : '<span></span>')}
@@ -5308,7 +5311,7 @@
             const row = document.createElement('div');
             row.className = 'uri-row';
             row.innerHTML = `
-                <input type="url" class="console-input uri-input" value="${escapeHtml(value)}" placeholder="https://example.com/callback" required>
+                <input type="text" inputmode="url" class="console-input uri-input" value="${escapeHtml(value)}" placeholder="https://example.com/callback">
                 <button type="button" class="btn uri-remove-btn" onclick="removeURIRow(this)" aria-label="${escapeHtml(tr('delete', 'Delete'))}">
                     ${window.GilosUI.icon('dismiss', { size: 15 })}
                 </button>
@@ -5801,18 +5804,27 @@
                 cancelButtonText: tr('no', 'No')
             });
             if (!conf.isConfirmed) return;
-            if (btn && window.GilosUI) window.GilosUI.setButtonLoading(btn, true, tr('loading', 'Loading...'));
-            try {
-                const response = await fetch('/profile/delete/cancel', { method: 'POST' });
-                const data = await parseJSONSafe(response, tr('failed_cancel', 'Failed to cancel'));
-                if (!data.success) throw new Error(data.error || tr('failed_cancel', 'Failed to cancel'));
-                window.GilosUI.toast(tr('deletion_cancelled_success', 'Account deletion cancelled.'), 'success');
-                loadDeletionStatus();
-            } catch (err) {
-                window.GilosUI.toast(err.message, 'error');
-            } finally {
-                if (btn && window.GilosUI) window.GilosUI.setButtonLoading(btn, false);
-            }
+            const attemptCancel = async (pw) => {
+                if (btn && window.GilosUI) window.GilosUI.setButtonLoading(btn, true, tr('loading', 'Loading...'));
+                try {
+                    const response = await fetch('/profile/delete/cancel', {
+                        method: 'POST',
+                        headers: { 'X-Current-Password': pw }
+                    });
+                    const data = await parseJSONSafe(response, tr('failed_cancel', 'Failed to cancel'));
+                    if (!data.success) {
+                        if (handlePasswordError(data, attemptCancel)) return;
+                        throw new Error(data.error || tr('failed_cancel', 'Failed to cancel'));
+                    }
+                    window.GilosUI.toast(tr('deletion_cancelled_success', 'Account deletion cancelled.'), 'success');
+                    loadDeletionStatus();
+                } catch (err) {
+                    window.GilosUI.toast(err.message, 'error');
+                } finally {
+                    if (btn && window.GilosUI) window.GilosUI.setButtonLoading(btn, false);
+                }
+            };
+            requirePassword(attemptCancel);
         }
 
         document.addEventListener('DOMContentLoaded', () => {

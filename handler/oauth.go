@@ -148,7 +148,7 @@ func OAuthAuthorizeHandler(tmpls *template.Template) http.HandlerFunc {
 					if errMsg == "" {
 						errMsg = "Required account data is missing. Please update your profile."
 					}
-					renderConsentPage(w, tmpls, client, scopeDetails, redirectURI, state, tr, lang, errMsg, &user, hasMissingRequired, missingFields, csrfToken)
+					renderConsentPage(w, tmpls, client, scopeDetails, redirectURI, state, tr, lang, errMsg, &user, hasMissingRequired, missingFields, csrfToken, false)
 					return
 				}
 
@@ -165,7 +165,7 @@ func OAuthAuthorizeHandler(tmpls *template.Template) http.HandlerFunc {
 						if errMsg == "" {
 							errMsg = "TOTP verification code required"
 						}
-						renderConsentPage(w, tmpls, client, scopeDetails, redirectURI, state, tr, lang, errMsg, &user, hasMissingRequired, missingFields, csrfToken)
+						renderConsentPage(w, tmpls, client, scopeDetails, redirectURI, state, tr, lang, errMsg, &user, hasMissingRequired, missingFields, csrfToken, true)
 						return
 					}
 
@@ -210,7 +210,7 @@ func OAuthAuthorizeHandler(tmpls *template.Template) http.HandlerFunc {
 						} else {
 							errMsg = fmt.Sprintf("Invalid verification code. %d attempt%s remaining.", remaining, utils.Pluralize(remaining))
 						}
-						renderConsentPage(w, tmpls, client, scopeDetails, redirectURI, state, tr, lang, errMsg, &user, hasMissingRequired, missingFields, csrfToken)
+						renderConsentPage(w, tmpls, client, scopeDetails, redirectURI, state, tr, lang, errMsg, &user, hasMissingRequired, missingFields, csrfToken, true)
 						return
 					}
 					// Clear attempts on success
@@ -298,7 +298,7 @@ func OAuthAuthorizeHandler(tmpls *template.Template) http.HandlerFunc {
 		}
 
 		// Render consent page
-		renderConsentPage(w, tmpls, client, scopeDetails, redirectURI, state, tr, lang, "", &user, hasMissingRequired, missingFields, csrfToken)
+		renderConsentPage(w, tmpls, client, scopeDetails, redirectURI, state, tr, lang, "", &user, hasMissingRequired, missingFields, csrfToken, false)
 	}
 }
 
@@ -376,7 +376,7 @@ func buildScopeDetails(requestedScopes, requiredScopes []string, user *database.
 }
 
 // renderConsentPage is a helper to render the oauth.html template
-func renderConsentPage(w http.ResponseWriter, tmpls *template.Template, client database.Client, scopeDetails []ScopeDetail, redirectURI string, state string, tr *i18n.Translator, lang string, errorMessage string, user *database.User, hasMissingRequired bool, missingFields []string, csrfToken string) {
+func renderConsentPage(w http.ResponseWriter, tmpls *template.Template, client database.Client, scopeDetails []ScopeDetail, redirectURI string, state string, tr *i18n.Translator, lang string, errorMessage string, user *database.User, hasMissingRequired bool, missingFields []string, csrfToken string, startOnTOTP bool) {
 	data := map[string]interface{}{
 		"Year":               time.Now().Year(),
 		"Client":             client,
@@ -396,6 +396,7 @@ func renderConsentPage(w http.ResponseWriter, tmpls *template.Template, client d
 		"HasMissingRequired": hasMissingRequired,
 		"MissingFields":      missingFields,
 		"CSRFToken":          csrfToken,
+		"StartOnTOTP":        startOnTOTP,
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

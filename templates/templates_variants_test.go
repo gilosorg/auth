@@ -256,6 +256,44 @@ func TestRenderedHTMLHeadStructureAndOAuthAvatar(t *testing.T) {
 			if !strings.Contains(out, `showing_of_total`) || !strings.Contains(out, `active_now`) {
 				t.Errorf("home.html missing pagination/active status translation keys")
 			}
+			if strings.Contains(out, "raw-ua-details") {
+				t.Errorf("home.html should not render raw user-agent technical details dump on session cards")
+			}
+			if !strings.Contains(out, "requirePassword(attemptCancel)") || !strings.Contains(out, `'X-Current-Password': pw`) {
+				t.Errorf("home.html cancelDeletion must confirm current password before POST /profile/delete/cancel")
+			}
 		}
+		if strings.Contains(out, "Source Code v1.0.0") || strings.Contains(out, "sidebar-version") {
+			t.Errorf("%s should not visibly render app version in footer or docs sidebar", name)
+		}
+		if name == "oauth.html" {
+			for _, unwanted := range []string{"oauth-trust-note", "oauth-cancel-hint", "Protected by PKCE", "never shares your password"} {
+				if strings.Contains(out, unwanted) {
+					t.Errorf("oauth.html should not contain bloated consumer copy %q", unwanted)
+				}
+			}
+		}
+	}
+
+	totpData := baseData()
+	totpData["StartOnTOTP"] = true
+	var totpBuf bytes.Buffer
+	if err := tmpls.ExecuteTemplate(&totpBuf, "oauth.html", totpData); err != nil {
+		t.Fatalf("ExecuteTemplate(oauth.html StartOnTOTP): %v", err)
+	}
+	if !strings.Contains(totpBuf.String(), "const startOnTOTP = true;") {
+		t.Errorf("oauth.html with StartOnTOTP=true did not render const startOnTOTP = true")
+	}
+
+	if cssRaw, err := os.ReadFile("static/css/app.css"); err == nil {
+		cssStr := string(cssRaw)
+		if idx := strings.Index(cssStr, ".app-ribbon {"); idx != -1 {
+			endIdx := strings.Index(cssStr[idx:], "}")
+			if endIdx != -1 && strings.Contains(cssStr[idx:idx+endIdx], "position: sticky") {
+				t.Errorf("static/css/app.css .app-ribbon must not use position: sticky over console header")
+			}
+		}
+	} else {
+		t.Errorf("failed reading static/css/app.css: %v", err)
 	}
 }
